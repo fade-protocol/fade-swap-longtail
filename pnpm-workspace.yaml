@@ -1,0 +1,13 @@
+packages:
+  - apps/*
+  - packages/*
+
+minimumReleaseAge: 10080
+savePrefix: ""
+
+overrides:
+  # ws before 8.23.0 buffers the pong it sends for every ping without bound, so a peer that floods
+  # pings and stops reading exhausts the process's memory (GHSA-37g9-w4hg-h9qr). wrangler's
+  # miniflare (the local Worker runtime, a dev dependency of apps/api) pins ws 8.21.0. Same major,
+  # no API change.
+  "miniflare>ws": "8.23.0"

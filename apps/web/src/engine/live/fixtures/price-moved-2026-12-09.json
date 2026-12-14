@@ -1,0 +1,8 @@
+{
+  "about": "USDC to SOL, 10 USD, read-only through the mainnet Worker on 9 December 2026 (no transaction): the quote the screen showed, then the build Jupiter answered a few seconds later with the swap authority as taker. Each build's minimum out is under the quote's own, so each was refused as \"the price moved\" before any simulation. 'diagnosis' is the case of the diagnosis that day, a build 0.003 % under the quote's minimum with nothing else moved, rebuilt on run 1's quote.",
+  "cases": [
+    { "name": "diagnosis, 0.003 %", "quote": { "inAmount": "10000000", "outAmount": "160117289", "otherAmountThreshold": "159316703" }, "build": { "quotedOut": "160112486", "slippageBps": 50, "minOut": "159311924" } },
+    { "name": "run 1, 2.4 bp", "quote": { "inAmount": "10000000", "outAmount": "160117289", "otherAmountThreshold": "159316703" }, "build": { "quotedOut": "160078391", "slippageBps": 50, "minOut": "159278000" } },
+    { "name": "run 2, 3.1 bp", "quote": { "inAmount": "10000000", "outAmount": "160117289", "otherAmountThreshold": "159316703" }, "build": { "quotedOut": "160067395", "slippageBps": 50, "minOut": "159267059" } }
+  ]
+}

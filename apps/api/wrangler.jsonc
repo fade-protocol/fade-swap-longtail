@@ -1,0 +1,190 @@
+// Fade Swap's Worker (docs/architecture.md §2, docs/mainnet-values.md): the Jupiter proxy (/v1/*),
+// the RPC proxy (/rpc) and, in env mainnet, the app's static files (apps/web/dist) on the same
+// origin, swap.fade.finance. Run every wrangler command through scripts/wrangler-env.sh, which
+// always passes `--env` and `--config`: the top level is a template that serves nothing (no
+// workers.dev, no route, paused), and a command typed without `--env` would make that Worker.
+// Secrets, set by a founder and never in this file (mainnet: founders only):
+//   scripts/wrangler-env.sh <devnet|mainnet> secret put JUPITER_API_KEY
+//   scripts/wrangler-env.sh <devnet|mainnet> secret put SIGN_TOKEN_SECRET   (32 random bytes or more)
+//   scripts/wrangler-env.sh <devnet|mainnet> secret put RPC_UPSTREAM_URL    (the provider endpoint with its key)
+// Kill switch: SWAP_PAUSED "true" (no quote, build, simulation or send), then
+// `scripts/wrangler-env.sh <env> deploy`.
+// RPC_IP_LIMIT's `limit` equals RPC_PER_IP_RPM, as IP_LIMIT's equals PER_IP_RPM.
+// IP_LIMIT's `limit` equals PER_IP_RPM in each environment (checked by test/config.test.ts): the
+// binding refuses before the Durable Object, which then counts exactly. Rate-limit namespace ids
+// 7300-7399 are reserved for Fade Swap in the shared Cloudflare account (Fade's apps use their
+// own ids): 7300 top level, 7301 devnet, 7302 mainnet for IP_LIMIT; 7303, 7304, 7305 for
+// RPC_IP_LIMIT; 7306, 7307, 7308 for COINGECKO_IP_LIMIT. Never reuse another app's id.
+// CoinGecko (src/coingecko/, docs/architecture.md §15): market data for display only, on in env
+// mainnet only (COINGECKO_ENABLED "true", founders, 4 December 2026); "false" at the top level and
+// in devnet, whose app runs on its own SPL pool and never calls this Worker for market data. Without
+// its secret the mainnet routes answer 503, /v1/market/capabilities lists nothing and the page hides the feature. Its secret, founders only
+// (docs/coingecko-mainnet-launch.md):
+//   scripts/wrangler-env.sh mainnet secret put COINGECKO_API_KEY   (the Analyst plan key)
+// Off fast: COINGECKO_ENABLED "false" in env mainnet, then `scripts/wrangler-env.sh mainnet deploy`.
+// Its own budget, never Jupiter's: COINGECKO_MINUTE_CAP and COINGECKO_DAILY_CAP count every call to
+// CoinGecko for the whole Worker (the Analyst plan allows 500 a minute and 500,000 credits a month,
+// about 16,600 a day: 5,000 a day keeps it under a third), COINGECKO_IP_LIMIT's `limit` equals
+// COINGECKO_PER_IP_RPM.
+// The app's dynamic settings (src/appConfig/, docs/architecture.md §16): GET /v1/config reads the
+// AppConfig Durable Object (migrated at the top level, v4, which every environment shares; bound in
+// each); only the named entrypoint ConfigAdmin changes them, called by Fade admin's service binding
+// (`"service": "swapback-api-<net>", "entrypoint": "ConfigAdmin"`, same Cloudflare account). It
+// verifies the founder's Access assertion against ACCESS_TEAM_DOMAIN (a var: Fade admin's team; empty
+// at the top level, so the template refuses) and two secrets, without which every call is refused:
+//   scripts/wrangler-env.sh <devnet|mainnet> secret put ACCESS_AUD < <audience-tag-file>
+//   scripts/wrangler-env.sh <devnet|mainnet> secret put CONFIG_EDITORS   (Fade admin's ADMIN_EMAILS list)
+// NETWORK: "devnet" or "mainnet". GET /v1/status answers its limits and counts on "devnet" only;
+// mainnet, the top level (none set) and any other value answer booleans and modes (status.ts).
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "swapback-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-18",
+  "workers_dev": false,
+  "send_metrics": false,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "durable_objects": {
+    "bindings": [
+      { "name": "GATE", "class_name": "Gate" },
+      { "name": "RPC_BUDGET", "class_name": "RpcBudget" },
+      { "name": "COINGECKO_BUDGET", "class_name": "CoingeckoBudget" },
+      { "name": "APP_CONFIG", "class_name": "AppConfig" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Gate"] },
+    { "tag": "v2", "new_sqlite_classes": ["RpcBudget"] },
+    { "tag": "v3", "new_sqlite_classes": ["CoingeckoBudget"] },
+    { "tag": "v4", "new_sqlite_classes": ["AppConfig"] }
+  ],
+  "ratelimits": [
+    { "name": "IP_LIMIT", "namespace_id": "7300", "simple": { "limit": 30, "period": 60 } },
+    { "name": "RPC_IP_LIMIT", "namespace_id": "7303", "simple": { "limit": 120, "period": 60 } },
+    { "name": "COINGECKO_IP_LIMIT", "namespace_id": "7306", "simple": { "limit": 20, "period": 60 } }
+  ],
+  "vars": {
+    "JUPITER_BASE_URL": "https://api.jup.ag",
+    "JUPITER_PLAN_RPM": "60",
+    "BUDGET_BPS": "8000",
+    "PER_IP_RPM": "30",
+    "ALLOWED_ORIGINS": "",
+    "SWAP_PAUSED": "true",
+    "MAX_SLIPPAGE_BPS": "300",
+    "CACHE_TTL_SECS": "10",
+    "TOKEN_CACHE_TTL_SECS": "300",
+    "SIGN_TOKEN_TTL_SECS": "60",
+    "RPC_MINUTE_CAP": "1000",
+    "RPC_DAILY_CAP": "100000",
+    "RPC_PER_IP_RPM": "120",
+    "COINGECKO_ENABLED": "false",
+    "COINGECKO_MINUTE_CAP": "100",
+    "COINGECKO_DAILY_CAP": "5000",
+    "COINGECKO_PER_IP_RPM": "20",
+    "ACCESS_TEAM_DOMAIN": ""
+  },
+  "env": {
+    // Devnet builds of the app. Jupiter has no devnet: this proxies mainnet's read-only data
+    // (tokens, prices, quotes, builds) for M4, on the Free plan's figures until the key is raised.
+    // At https://swap-api-devnet.fade.finance (its one route, a custom domain one label under
+    // fade.finance so Universal SSL covers it) and, as a fallback for now, on workers.dev. Never
+    // swap.fade.finance, mainnet's: scripts/check-devnet-routes.mjs allows exactly this one route and
+    // scripts/wrangler-env.sh runs it before a devnet deploy. ALLOWED_ORIGINS holds the devnet demo's
+    // origin (https://swap-devnet.fade.finance, apps/web/wrangler.devnet.jsonc) beside the dev servers.
+    "devnet": {
+      "name": "swapback-api-devnet",
+      "workers_dev": true,
+      "preview_urls": false,
+      "routes": [{ "pattern": "swap-api-devnet.fade.finance", "custom_domain": true }],
+      "durable_objects": {
+        "bindings": [
+          { "name": "GATE", "class_name": "Gate" },
+          { "name": "RPC_BUDGET", "class_name": "RpcBudget" },
+          { "name": "COINGECKO_BUDGET", "class_name": "CoingeckoBudget" },
+          { "name": "APP_CONFIG", "class_name": "AppConfig" }
+        ]
+      },
+      "ratelimits": [
+        { "name": "IP_LIMIT", "namespace_id": "7301", "simple": { "limit": 30, "period": 60 } },
+        { "name": "RPC_IP_LIMIT", "namespace_id": "7304", "simple": { "limit": 120, "period": 60 } },
+        { "name": "COINGECKO_IP_LIMIT", "namespace_id": "7307", "simple": { "limit": 20, "period": 60 } }
+      ],
+      "vars": {
+        "JUPITER_BASE_URL": "https://api.jup.ag",
+        "JUPITER_PLAN_RPM": "60",
+        "BUDGET_BPS": "8000",
+        "PER_IP_RPM": "30",
+        "ALLOWED_ORIGINS": "http://localhost:5173,http://localhost:4173,https://swap-devnet.fade.finance",
+        "SWAP_PAUSED": "false",
+        "MAX_SLIPPAGE_BPS": "300",
+        "CACHE_TTL_SECS": "10",
+        "TOKEN_CACHE_TTL_SECS": "300",
+        "SIGN_TOKEN_TTL_SECS": "60",
+        // the devnet app reads devnet's public RPC: this proxy has no upstream there unless one is set
+        "RPC_MINUTE_CAP": "1000",
+        "RPC_DAILY_CAP": "100000",
+        "RPC_PER_IP_RPM": "120",
+        // On for the devnet demo and localhost (CoinGecko x Superteam
+        // hackathon): the page shows mainnet market data for the mainnet token standing in for each
+        // devnet token (apps/web src/market/standIn.ts), display only. Its own key, a Worker secret
+        // and its own budget, smaller than mainnet's.
+        "COINGECKO_ENABLED": "true",
+        "COINGECKO_MINUTE_CAP": "60",
+        "COINGECKO_DAILY_CAP": "2000",
+        "COINGECKO_PER_IP_RPM": "20",
+        "ACCESS_TEAM_DOMAIN": "your-team.cloudflareaccess.com",
+        "NETWORK": "devnet"
+      }
+    },
+    // swap.fade.finance: the app, its Jupiter proxy and its RPC proxy on one origin. Open since
+    // 9 December 2026 (SWAP_PAUSED "false", once Fade's commit-reveal route opened). Deployed dark
+    // before the opening (`scripts/wrangler-env.sh mainnet-dark deploy`, reachable nowhere) with its
+    // secrets set; its route uncommented at the opening, 9 December 2026 (docs/mainnet-values.md,
+    // "The founder procedure"). `mainnet deploy` is refused without the route, `mainnet-dark
+    // deploy` with it, both without a deployable mainnet build in apps/web/dist
+    // (scripts/wrangler-env.sh, apps/api/scripts/check-site.mjs).
+    "mainnet": {
+      "name": "swapback-api-mainnet",
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [{ "pattern": "swap.fade.finance", "custom_domain": true }],
+      "assets": { "directory": "../web/dist", "binding": "ASSETS", "run_worker_first": true },
+      "durable_objects": {
+        "bindings": [
+          { "name": "GATE", "class_name": "Gate" },
+          { "name": "RPC_BUDGET", "class_name": "RpcBudget" },
+          { "name": "COINGECKO_BUDGET", "class_name": "CoingeckoBudget" },
+          { "name": "APP_CONFIG", "class_name": "AppConfig" }
+        ]
+      },
+      "ratelimits": [
+        { "name": "IP_LIMIT", "namespace_id": "7302", "simple": { "limit": 60, "period": 60 } },
+        { "name": "RPC_IP_LIMIT", "namespace_id": "7305", "simple": { "limit": 120, "period": 60 } },
+        { "name": "COINGECKO_IP_LIMIT", "namespace_id": "7308", "simple": { "limit": 20, "period": 60 } }
+      ],
+      "vars": {
+        "JUPITER_BASE_URL": "https://api.jup.ag",
+        "JUPITER_PLAN_RPM": "600",
+        "BUDGET_BPS": "8000",
+        "PER_IP_RPM": "60",
+        "ALLOWED_ORIGINS": "https://swap.fade.finance",
+        "SWAP_PAUSED": "false",
+        "MAX_SLIPPAGE_BPS": "300",
+        "CACHE_TTL_SECS": "10",
+        "TOKEN_CACHE_TTL_SECS": "300",
+        "SIGN_TOKEN_TTL_SECS": "60",
+        "RPC_MINUTE_CAP": "1000",
+        "RPC_DAILY_CAP": "100000",
+        "RPC_PER_IP_RPM": "120",
+        "COINGECKO_ENABLED": "true",
+        "COINGECKO_MINUTE_CAP": "100",
+        "COINGECKO_DAILY_CAP": "5000",
+        "COINGECKO_PER_IP_RPM": "20",
+        "FADE_API_ORIGIN": "https://mainnet.api.fade.finance",
+        "ACCESS_TEAM_DOMAIN": "your-team.cloudflareaccess.com",
+        "NETWORK": "mainnet"
+      }
+    }
+  }
+}

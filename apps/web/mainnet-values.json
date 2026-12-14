@@ -1,0 +1,8 @@
+{
+  "VITE_MAINNET_FADE_PROGRAM": "FADEsAofZtCHdBX1t1szM9RmUZjCRaTi7JEU8M91wpMv",
+  "VITE_MAINNET_USDC_MINT": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+  "VITE_MAINNET_SHARE_ACCOUNT": "6Q11MixNtbHNbYT2oPHq9EdYq6QEZd8StoxMGB8hdzyL",
+  "VITE_MAINNET_SWAP_API_URL": "https://swap.fade.finance",
+  "VITE_MAINNET_FADE_API_URL": "https://mainnet.api.fade.finance",
+  "VITE_MAINNET_RPC_URL": "https://swap.fade.finance/rpc"
+}

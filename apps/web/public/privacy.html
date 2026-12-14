@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0c0a12" />
+    <title>Privacy Policy · Fade Swap</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/legal.css" />
+  </head>
+  <body>
+    <main>
+      <a class="back" href="/">← Back to Fade Swap</a>
+      <h1>Privacy Policy</h1>
+      <p class="updated">Last updated: 8 December 2026</p>
+      <p>Fade Swap is a swap app for Solana tokens, made by Fade (fade.finance). This page says what Fade Swap processes when you use it on the web at swap.fade.finance or in its Android app, and who else sees it. For any question about your data, or to exercise your rights, write to <a href="mailto:contact@fade.finance">contact@fade.finance</a>.</p>
+      <p>This page applies <a href="https://fade.finance/privacy">Fade's Privacy Policy</a>, which covers all of Fade's services, to Fade Swap. A French version of Fade's policy is at <a href="https://fade.finance/fr/privacy">fade.finance/fr/privacy</a>.</p>
+      <h2>No account, and your wallet stays yours</h2>
+      <p>Fade Swap has no sign-up and asks for no name, email or phone number. It is non-custodial: it never holds your keys or your tokens, and nothing moves unless your own wallet app signs the transaction you see. In the app you are identified only by your wallet address, which it needs to quote and build your swap.</p>
+      <h2>What is public on Solana</h2>
+      <p>Your wallet address and the transactions you sign, including each swap, its Fade reward entry and the swap's value in Fade's order memo, are recorded on the Solana blockchain. Anyone can read them, and nobody, including us, can delete them. Fade's index keeps a copy of this public data, and on request we hide your wallet from it.</p>
+      <h2>What our server processes</h2>
+      <ul>
+        <li>The app asks our server for prices, swap routes and Solana network reads, and sends your signed transaction through it. These requests carry what they need: the tokens, the amount, the slippage, the accounts involved and your signed transaction. The legal basis is the contract: providing the swap you ask for.</li>
+        <li>To limit abuse, our server counts requests per IP address (per network block for IPv6) over short windows. These counters are kept in memory, expire on their own and are not linked to your wallet. The legal basis is our legitimate interest in keeping the app secure and available.</li>
+        <li>Our server writes operational log lines about what failed and why, never your wallet address. Our hosting provider, Cloudflare, keeps a record of each request to our server for 7 days, then deletes it. A record holds the requested URL with its query string, the method, the request headers (which can include your IP address), details Cloudflare adds such as your country, and the messages our server writes. It does not hold the content of requests or responses. Some URLs contain your wallet address, so these records can link the two for those 7 days.</li>
+        <li>We do not check wallet addresses against sanctions data today. If we start, this page will say so before it happens.</li>
+      </ul>
+      <h2>Who else sees what</h2>
+      <ul>
+        <li><strong>Jupiter</strong>, which finds and builds the swap route and answers token searches and prices. Our server sends it the tokens, the amount, the slippage, a one-time key generated for your swap, and the token account that receives your output, which is linked to your wallet address. Jupiter sees our server, not your IP address.</li>
+        <li><strong>Our Solana RPC provider</strong>, QuickNode, which reads the network and lands your transaction. Our server forwards these requests, so it sees their content but not your IP address.</li>
+        <li><strong>Fade's API</strong> (mainnet.api.fade.finance), from which the app reads your reward history directly from your browser, with your wallet address. Fade's program records your entry and sends any reward.</li>
+        <li><strong>CoinGecko</strong>, for the market data the app shows. Our server fetches it, so your browser never calls CoinGecko and no user data is sent.</li>
+        <li><strong>Cloudflare</strong>, which hosts the app and our server, and sees every request, including your IP address.</li>
+        <li><strong>Google Fonts</strong>, from which the app loads its fonts, and the hosts of the token icons the app shows. Your browser loads these directly, so they see your IP address. These legal pages load no external fonts.</li>
+        <li><strong>Your wallet app</strong> and the <strong>Solana dApp Store</strong> (Solana Mobile), which process data under their own privacy policies.</li>
+      </ul>
+      <p>Cloudflare and QuickNode process data on our behalf. Jupiter, CoinGecko, Google, your wallet app and Solana Mobile act under their own terms. Several of them are based in the United States. Those transfers rely on the EU-US Data Privacy Framework or the European Commission's Standard Contractual Clauses where they apply, or, for a swap route you ask for, on the transfer being necessary to provide it.</p>
+      <h2>No tracking</h2>
+      <p>Fade Swap uses no analytics, no advertising and no tracking pixels, and sets no cookies. Cloudflare, which protects the site, may set a strictly necessary security cookie when it checks for bots. We do not sell or share your data for marketing. If this ever changes, this page will say so before it does.</p>
+      <h2>What stays on your device</h2>
+      <p>The app keeps a few things in your browser's local storage, or in the Android app's private storage, so it works the next time: the wallet you last used and the balances last read for it, your wallet app's session, the reward share you picked for each wallet, and the results of your recent swaps. They stay on your device, they are strictly necessary for the app to work, and clearing the site's data or uninstalling the app removes them.</p>
+      <p>In the Android app, the wallet authorization is stored encrypted on your phone, with a key held by the Android Keystore, and it is excluded from backups. The app asks only for internet access, does not use location, camera, microphone or contacts, contains no analytics or crash-reporting SDK and refuses third-party cookies.</p>
+      <h2>Your rights</h2>
+      <p>You can ask us to access, correct or erase your data, to restrict or stop processing based on legitimate interest, or to receive it in a portable format, by writing to <a href="mailto:contact@fade.finance">contact@fade.finance</a>. We usually need your wallet address to find your data, and we may ask you to prove you control it, for example by signing a message. We answer within one month. We cannot change the blockchain. You can also complain to a data protection authority, such as the one where you live (in France, the CNIL).</p>
+      <h2>Children</h2>
+      <p>Fade Swap is not directed at children, and we do not knowingly process data about children. If you think a child has used Fade Swap, contact us.</p>
+      <h2>Changes and contact</h2>
+      <p>We update this page when what the app processes changes, and the date above changes with it. Questions: <a href="mailto:contact@fade.finance">contact@fade.finance</a>, or <a href="https://x.com/fade_labs">@fade_labs on X</a>. Security reports: <a href="mailto:security@fade.finance">security@fade.finance</a>.</p>
+      <footer><a href="/terms">Terms of Use</a></footer>
+    </main>
+  </body>
+</html>

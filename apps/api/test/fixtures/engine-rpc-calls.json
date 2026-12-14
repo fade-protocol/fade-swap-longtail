@@ -1,0 +1,122 @@
+[
+  {
+    "id": "0",
+    "jsonrpc": "2.0",
+    "method": "getMultipleAccounts",
+    "params": [
+      [
+        "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "So11111111111111111111111111111111111111112"
+      ],
+      {
+        "encoding": "base64",
+        "commitment": "confirmed"
+      }
+    ]
+  },
+  {
+    "id": "0",
+    "jsonrpc": "2.0",
+    "method": "getMultipleAccounts",
+    "params": [
+      [
+        "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+      ],
+      {
+        "encoding": "base64",
+        "dataSlice": {
+          "offset": 0,
+          "length": 166
+        },
+        "commitment": "confirmed"
+      }
+    ]
+  },
+  {
+    "id": "0",
+    "jsonrpc": "2.0",
+    "method": "getTokenAccountsByOwner",
+    "params": [
+      "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      {
+        "programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+      },
+      {
+        "encoding": "base64",
+        "dataSlice": {
+          "offset": 0,
+          "length": 72
+        },
+        "commitment": "confirmed"
+      }
+    ]
+  },
+  {
+    "id": "0",
+    "jsonrpc": "2.0",
+    "method": "getLatestBlockhash",
+    "params": [
+      {
+        "commitment": "confirmed"
+      }
+    ]
+  },
+  {
+    "id": "0",
+    "jsonrpc": "2.0",
+    "method": "simulateTransaction",
+    "params": [
+      "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      {
+        "encoding": "base64",
+        "commitment": "confirmed",
+        "sigVerify": false,
+        "replaceRecentBlockhash": false,
+        "accounts": {
+          "addresses": [
+            "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "SysvarRent111111111111111111111111111111111"
+          ],
+          "encoding": "base64"
+        },
+        "innerInstructions": true
+      }
+    ]
+  },
+  {
+    "id": "0",
+    "jsonrpc": "2.0",
+    "method": "sendTransaction",
+    "params": [
+      "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      {
+        "encoding": "base64",
+        "skipPreflight": false,
+        "preflightCommitment": "confirmed"
+      }
+    ]
+  },
+  {
+    "id": "0",
+    "jsonrpc": "2.0",
+    "method": "sendTransaction",
+    "params": [
+      "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      {
+        "encoding": "base64",
+        "skipPreflight": true,
+        "preflightCommitment": "confirmed"
+      }
+    ]
+  },
+  {
+    "id": "0",
+    "jsonrpc": "2.0",
+    "method": "getSignatureStatuses",
+    "params": [
+      [
+        "5555555555555555555555555555555555555555555555555555555555555555555555555555555555555555"
+      ]
+    ]
+  }
+]

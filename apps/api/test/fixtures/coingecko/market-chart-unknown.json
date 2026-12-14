@@ -1,0 +1,9 @@
+{
+  "recordedAt": "2026-12-04",
+  "request": "GET https://pro-api.coingecko.com/api/v3/coins/solana/contract/321eh8it77bybx3eE5usWnpao99dhNKbgkkFxSh638fo/market_chart?vs_currency=usd&days=1",
+  "note": "Analyst plan, key sent in the x-cg-pro-api-key header and not recorded here",
+  "status": 404,
+  "body": {
+    "error": "coin not found"
+  }
+}

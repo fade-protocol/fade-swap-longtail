@@ -1,0 +1,7 @@
+{
+  "recordedAt": "2026-11-30",
+  "note": "read-only on mainnet: getAccountInfo(SysvarRent111111111111111111111111111111111) and getMinimumBalanceForRentExemption for each size",
+  "data": "2BMAAAAAAAAAAAAAAADwPzI=",
+  "owner": "Sysvar1111111111111111111111111111111111111",
+  "minimumBalance": { "0": 650240, "82": 1066800, "120": 1259840, "165": 1488440 }
+}

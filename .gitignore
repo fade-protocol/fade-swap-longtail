@@ -1,0 +1,16 @@
+node_modules/
+dist/
+dist-stub/
+dist-e2e/
+.wrangler/
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+keys/
+*.keystore
+*.jks
+.DS_Store
+apps/web/test-results/
+apps/web/playwright-report/

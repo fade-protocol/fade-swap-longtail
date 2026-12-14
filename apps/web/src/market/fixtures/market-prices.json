@@ -1,0 +1,27 @@
+{
+  "note": "the Worker's answer (apps/api src/coingecko/) to the CoinGecko answers recorded on 2026-12-04 in apps/api/test/fixtures/coingecko; apps/api test/coingecko.test.ts checks it",
+  "path": "/v1/market/prices?mints=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v,So11111111111111111111111111111111111111112,JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN,321eh8it77bybx3eE5usWnpao99dhNKbgkkFxSh638fo",
+  "body": {
+    "market": {
+      "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": {
+        "usd": 0.999059,
+        "change24hPct": -0.009771130475088777,
+        "marketCapUsd": 68304835740.448875,
+        "updatedAt": 1796395983
+      },
+      "So11111111111111111111111111111111111111112": {
+        "usd": 64.87,
+        "change24hPct": -1.9593675799932955,
+        "marketCapUsd": 38332800163.01747,
+        "updatedAt": 1796395997
+      },
+      "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN": {
+        "usd": 0.226715,
+        "change24hPct": 0.7819016826500168,
+        "marketCapUsd": 751325863.0709707,
+        "updatedAt": 1796395983
+      },
+      "321eh8it77bybx3eE5usWnpao99dhNKbgkkFxSh638fo": null
+    }
+  }
+}

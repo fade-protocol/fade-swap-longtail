@@ -1,0 +1,47 @@
+{
+  "recordedAt": "2026-11-30",
+  "request": "GET https://lite-api.jup.ag/swap/v1/quote?inputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&outputMint=So11111111111111111111111111111111111111112&amount=100000000&slippageBps=50&maxAccounts=40",
+  "note": "keyless, read-only; the taker is a fresh random address that holds nothing",
+  "status": 200,
+  "body": {
+    "inputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "inAmount": "100000000",
+    "outputMint": "So11111111111111111111111111111111111111112",
+    "outAmount": "1395350000",
+    "otherAmountThreshold": "1388373250",
+    "swapMode": "ExactIn",
+    "slippageBps": 50,
+    "platformFee": null,
+    "priceImpactPct": "0",
+    "routePlan": [
+      {
+        "swapInfo": {
+          "ammKey": "D9nuMgmkmkYqG9idkjeNqUqzcGgwtW7EUAtGp5XPjnJ",
+          "label": "Phoenix",
+          "inputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "outputMint": "So11111111111111111111111111111111111111112",
+          "inAmount": "100000000",
+          "outAmount": "1395350000",
+          "updateContextSlot": "475737075"
+        },
+        "percent": 100,
+        "bps": null
+      }
+    ],
+    "contextSlot": 475737075,
+    "timeTaken": 0.000779727,
+    "swapUsdValue": "99.95977004539765239",
+    "mostReliableAmmsQuoteReport": {
+      "info": {
+        "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE": "1394292188",
+        "BZtgQEyS6eXUXicYPHecYQ7PybqodXQMvkjUbP4R8mUU": "100090599"
+      }
+    },
+    "longtailMarketQuoteReport": null,
+    "useIncurredSlippageForQuoting": null,
+    "useRewards": null,
+    "loadedLongtailToken": false,
+    "instructionVersion": null,
+    "transactionVersion": 0
+  }
+}

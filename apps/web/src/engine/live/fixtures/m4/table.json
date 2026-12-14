@@ -1,0 +1,2825 @@
+[
+  {
+    "name": "bonk-sol-50-ma24",
+    "pair": "BONK to SOL",
+    "usd": 50,
+    "maxAccounts": 24,
+    "version": 1,
+    "venues": [
+      "Scorch"
+    ],
+    "route": 23,
+    "metas": 29,
+    "probe": {
+      "accounts": 40,
+      "bytes": 1777
+    },
+    "final": {
+      "accounts": 40,
+      "bytes": 1803,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "bonk-sol-50-ma30",
+    "pair": "BONK to SOL",
+    "usd": 50,
+    "maxAccounts": 30,
+    "version": 1,
+    "venues": [
+      "Scorch"
+    ],
+    "route": 23,
+    "metas": 29,
+    "probe": {
+      "accounts": 40,
+      "bytes": 1777
+    },
+    "final": {
+      "accounts": 40,
+      "bytes": 1803,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "bonk-sol-50-ma40",
+    "pair": "BONK to SOL",
+    "usd": 50,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Meteora DLMM",
+      "Whirlpool"
+    ],
+    "route": 28,
+    "metas": 41,
+    "probe": {
+      "accounts": 46,
+      "bytes": 1971
+    },
+    "final": {
+      "accounts": 46,
+      "bytes": 1997,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "bonk-sol-5000-ma24",
+    "pair": "BONK to SOL",
+    "usd": 5000,
+    "maxAccounts": 24,
+    "version": 1,
+    "venues": [
+      "Scorch"
+    ],
+    "route": 23,
+    "metas": 29,
+    "probe": {
+      "accounts": 40,
+      "bytes": 1779
+    },
+    "final": {
+      "accounts": 40,
+      "bytes": 1805,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "bonk-sol-5000-ma30",
+    "pair": "BONK to SOL",
+    "usd": 5000,
+    "maxAccounts": 30,
+    "version": 1,
+    "venues": [
+      "Whirlpool",
+      "Scorch"
+    ],
+    "route": 31,
+    "metas": 41,
+    "probe": {
+      "accounts": 48,
+      "bytes": 2053
+    },
+    "final": {
+      "accounts": 48,
+      "bytes": 2079,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "bonk-sol-5000-ma40",
+    "pair": "BONK to SOL",
+    "usd": 5000,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Raydium CLMM",
+      "Whirlpool",
+      "Scorch"
+    ],
+    "route": 41,
+    "metas": 56,
+    "probe": {
+      "accounts": 58,
+      "bytes": 2393
+    },
+    "final": {
+      "accounts": 58,
+      "bytes": 2419,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "bonk-usdc-0.5-ma12",
+    "pair": "BONK to USDC",
+    "usd": 0.5,
+    "maxAccounts": 12,
+    "version": 1,
+    "venues": [
+      "Raydium"
+    ],
+    "route": 16,
+    "metas": 19,
+    "probe": {
+      "accounts": 32,
+      "bytes": 1465
+    },
+    "final": {
+      "accounts": 32,
+      "bytes": 1499,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "bonk-usdc-0.5-ma16",
+    "pair": "BONK to USDC",
+    "usd": 0.5,
+    "maxAccounts": 16,
+    "version": 1,
+    "venues": [
+      "Scorch"
+    ],
+    "route": 23,
+    "metas": 29,
+    "probe": {
+      "accounts": 38,
+      "bytes": 1683
+    },
+    "final": {
+      "accounts": 38,
+      "bytes": 1717,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "bonk-usdc-0.5-ma20",
+    "pair": "BONK to USDC",
+    "usd": 0.5,
+    "maxAccounts": 20,
+    "version": 1,
+    "venues": [
+      "Raydium"
+    ],
+    "route": 16,
+    "metas": 19,
+    "probe": {
+      "accounts": 32,
+      "bytes": 1465
+    },
+    "final": {
+      "accounts": 32,
+      "bytes": 1499,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "bonk-usdc-1-ma40",
+    "pair": "BONK to USDC",
+    "usd": 1,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Raydium CLMM",
+      "Meteora"
+    ],
+    "route": 33,
+    "metas": 43,
+    "probe": {
+      "accounts": 49,
+      "bytes": 2038
+    },
+    "final": {
+      "accounts": 49,
+      "bytes": 2072,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "bonk-usdc-10-ma40",
+    "pair": "BONK to USDC",
+    "usd": 10,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Scorch"
+    ],
+    "route": 23,
+    "metas": 29,
+    "probe": {
+      "accounts": 38,
+      "bytes": 1684
+    },
+    "final": {
+      "accounts": 38,
+      "bytes": 1718,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "bonk-usdc-50-ma12",
+    "pair": "BONK to USDC",
+    "usd": 50,
+    "maxAccounts": 12,
+    "version": 1,
+    "venues": [
+      "Raydium"
+    ],
+    "route": 16,
+    "metas": 19,
+    "probe": {
+      "accounts": 32,
+      "bytes": 1467
+    },
+    "final": {
+      "accounts": 32,
+      "bytes": 1501,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "bonk-usdc-50-ma16",
+    "pair": "BONK to USDC",
+    "usd": 50,
+    "maxAccounts": 16,
+    "version": 1,
+    "venues": [
+      "Scorch"
+    ],
+    "route": 23,
+    "metas": 29,
+    "probe": {
+      "accounts": 38,
+      "bytes": 1685
+    },
+    "final": {
+      "accounts": 38,
+      "bytes": 1719,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "bonk-usdc-50-ma20",
+    "pair": "BONK to USDC",
+    "usd": 50,
+    "maxAccounts": 20,
+    "version": 1,
+    "venues": [
+      "Scorch"
+    ],
+    "route": 23,
+    "metas": 29,
+    "probe": {
+      "accounts": 38,
+      "bytes": 1685
+    },
+    "final": {
+      "accounts": 38,
+      "bytes": 1719,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "bonk-usdc-50-ma40",
+    "pair": "BONK to USDC",
+    "usd": 50,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Scorch"
+    ],
+    "route": 23,
+    "metas": 29,
+    "probe": {
+      "accounts": 38,
+      "bytes": 1685
+    },
+    "final": {
+      "accounts": 38,
+      "bytes": 1719,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "bonk-usdc-500-ma40",
+    "pair": "BONK to USDC",
+    "usd": 500,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Scorch"
+    ],
+    "route": 23,
+    "metas": 29,
+    "probe": {
+      "accounts": 38,
+      "bytes": 1686
+    },
+    "final": {
+      "accounts": 38,
+      "bytes": 1720,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "bonk-usdc-5000-ma40",
+    "pair": "BONK to USDC",
+    "usd": 5000,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Whirlpool",
+      "BisonFi",
+      "Scorch"
+    ],
+    "route": 42,
+    "metas": 59,
+    "probe": {
+      "accounts": 57,
+      "bytes": 2338
+    },
+    "final": {
+      "accounts": 57,
+      "bytes": 2372,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "bonk-usdc-5000-ma56",
+    "pair": "BONK to USDC",
+    "usd": 5000,
+    "maxAccounts": 56,
+    "version": 1,
+    "venues": [
+      "Scorch",
+      "Whirlpool",
+      "BisonFi",
+      "Meteora DLMM"
+    ],
+    "route": 52,
+    "metas": 79,
+    "probe": null,
+    "final": null,
+    "fits": false,
+    "reason": "Jupiter's route lists more than 64 accounts in one instruction (79)"
+  },
+  {
+    "name": "cbbtc-usdc-10-ma40",
+    "pair": "CBBTC to USDC",
+    "usd": 10,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Scorch"
+    ],
+    "route": 23,
+    "metas": 29,
+    "probe": {
+      "accounts": 38,
+      "bytes": 1684
+    },
+    "final": {
+      "accounts": 38,
+      "bytes": 1718,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "cbbtc-usdc-50-ma40",
+    "pair": "CBBTC to USDC",
+    "usd": 50,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Whirlpool",
+      "Meteora DLMM",
+      "Whirlpool"
+    ],
+    "route": 42,
+    "metas": 60,
+    "probe": {
+      "accounts": 57,
+      "bytes": 2322
+    },
+    "final": {
+      "accounts": 57,
+      "bytes": 2356,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "cbbtc-usdc-500-ma40",
+    "pair": "CBBTC to USDC",
+    "usd": 500,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "BisonFi"
+    ],
+    "route": 19,
+    "metas": 26,
+    "probe": {
+      "accounts": 35,
+      "bytes": 1572
+    },
+    "final": {
+      "accounts": 35,
+      "bytes": 1606,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "cbbtc-usdc-5000-ma40",
+    "pair": "CBBTC to USDC",
+    "usd": 5000,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "BisonFi"
+    ],
+    "route": 19,
+    "metas": 26,
+    "probe": {
+      "accounts": 35,
+      "bytes": 1573
+    },
+    "final": {
+      "accounts": 35,
+      "bytes": 1607,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "cbbtc-usdc-5000-ma56",
+    "pair": "CBBTC to USDC",
+    "usd": 5000,
+    "maxAccounts": 56,
+    "version": 1,
+    "venues": [
+      "Scorch"
+    ],
+    "route": 23,
+    "metas": 29,
+    "probe": {
+      "accounts": 38,
+      "bytes": 1687
+    },
+    "final": {
+      "accounts": 38,
+      "bytes": 1721,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "jlp-usdc-10-ma40",
+    "pair": "JLP to USDC",
+    "usd": 10,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Whirlpool",
+      "Whirlpool"
+    ],
+    "route": 26,
+    "metas": 34,
+    "probe": {
+      "accounts": 42,
+      "bytes": 1808
+    },
+    "final": {
+      "accounts": 42,
+      "bytes": 1842,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "jlp-usdc-50-ma40",
+    "pair": "JLP to USDC",
+    "usd": 50,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "GoonFi V2",
+      "Meteora DLMM"
+    ],
+    "route": 34,
+    "metas": 47,
+    "probe": {
+      "accounts": 50,
+      "bytes": 2078
+    },
+    "final": {
+      "accounts": 50,
+      "bytes": 2112,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "jlp-usdc-500-ma30",
+    "pair": "JLP to USDC",
+    "usd": 500,
+    "maxAccounts": 30,
+    "version": 1,
+    "venues": [
+      "Whirlpool",
+      "Hadron"
+    ],
+    "route": 39,
+    "metas": 48,
+    "probe": {
+      "accounts": 54,
+      "bytes": 2210
+    },
+    "final": {
+      "accounts": 54,
+      "bytes": 2244,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "jlp-usdc-500-ma40",
+    "pair": "JLP to USDC",
+    "usd": 500,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Whirlpool",
+      "Whirlpool",
+      "Whirlpool",
+      "BisonFi"
+    ],
+    "route": 47,
+    "metas": 72,
+    "probe": null,
+    "final": null,
+    "fits": false,
+    "reason": "Jupiter's route lists more than 64 accounts in one instruction (72)"
+  },
+  {
+    "name": "jlp-usdc-5000-ma40",
+    "pair": "JLP to USDC",
+    "usd": 5000,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "GoonFi V2",
+      "JupLend AMM"
+    ],
+    "route": 40,
+    "metas": 54,
+    "probe": {
+      "accounts": 56,
+      "bytes": 2280
+    },
+    "final": {
+      "accounts": 56,
+      "bytes": 2314,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "jlp-usdc-5000-ma56",
+    "pair": "JLP to USDC",
+    "usd": 5000,
+    "maxAccounts": 56,
+    "version": 1,
+    "venues": [
+      "GoonFi V2",
+      "JupLend AMM",
+      "Whirlpool",
+      "BisonFi"
+    ],
+    "route": 56,
+    "metas": 86,
+    "probe": null,
+    "final": null,
+    "fits": false,
+    "reason": "Jupiter's route lists more than 64 accounts in one instruction (86)"
+  },
+  {
+    "name": "jup-usdc-10-ma40",
+    "pair": "JUP to USDC",
+    "usd": 10,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Whirlpool",
+      "Whirlpool"
+    ],
+    "route": 26,
+    "metas": 34,
+    "probe": {
+      "accounts": 42,
+      "bytes": 1808
+    },
+    "final": {
+      "accounts": 42,
+      "bytes": 1842,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "jup-usdc-50-ma40",
+    "pair": "JUP to USDC",
+    "usd": 50,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Meteora DLMM",
+      "Whirlpool",
+      "Whirlpool"
+    ],
+    "route": 36,
+    "metas": 54,
+    "probe": {
+      "accounts": 52,
+      "bytes": 2154
+    },
+    "final": {
+      "accounts": 52,
+      "bytes": 2188,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "jup-usdc-500-ma40",
+    "pair": "JUP to USDC",
+    "usd": 500,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Whirlpool",
+      "GoonFi V2",
+      "Scorch"
+    ],
+    "route": 43,
+    "metas": 59,
+    "probe": {
+      "accounts": 58,
+      "bytes": 2369
+    },
+    "final": {
+      "accounts": 58,
+      "bytes": 2403,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "jup-usdc-5000-ma40",
+    "pair": "JUP to USDC",
+    "usd": 5000,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Scorch",
+      "Whirlpool",
+      "Whirlpool"
+    ],
+    "route": 42,
+    "metas": 55,
+    "probe": {
+      "accounts": 57,
+      "bytes": 2334
+    },
+    "final": {
+      "accounts": 57,
+      "bytes": 2368,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "jup-usdc-5000-ma56",
+    "pair": "JUP to USDC",
+    "usd": 5000,
+    "maxAccounts": 56,
+    "version": 1,
+    "venues": [
+      "Whirlpool",
+      "Hadron",
+      "Scorch"
+    ],
+    "route": 47,
+    "metas": 63,
+    "probe": {
+      "accounts": 62,
+      "bytes": 2502
+    },
+    "final": {
+      "accounts": 62,
+      "bytes": 2502,
+      "byteLimit": 4096
+    },
+    "fits": false,
+    "reason": "the transaction names 62 accounts, over 60"
+  },
+  {
+    "name": "ray-usdc-10-ma40",
+    "pair": "RAY to USDC",
+    "usd": 10,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Orca V2",
+      "Raydium CLMM",
+      "Whirlpool"
+    ],
+    "route": 36,
+    "metas": 48,
+    "probe": {
+      "accounts": 52,
+      "bytes": 2146
+    },
+    "final": {
+      "accounts": 52,
+      "bytes": 2180,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "ray-usdc-50-ma40",
+    "pair": "RAY to USDC",
+    "usd": 50,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Raydium",
+      "Deriverse",
+      "Raydium CLMM"
+    ],
+    "route": 40,
+    "metas": 52,
+    "probe": {
+      "accounts": 56,
+      "bytes": 2284
+    },
+    "final": {
+      "accounts": 56,
+      "bytes": 2318,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "ray-usdc-500-ma30",
+    "pair": "RAY to USDC",
+    "usd": 500,
+    "maxAccounts": 30,
+    "version": 1,
+    "venues": [
+      "Raydium CLMM",
+      "BisonFi"
+    ],
+    "route": 34,
+    "metas": 43,
+    "probe": {
+      "accounts": 50,
+      "bytes": 2075
+    },
+    "final": {
+      "accounts": 50,
+      "bytes": 2109,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "ray-usdc-500-ma40",
+    "pair": "RAY to USDC",
+    "usd": 500,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Raydium CLMM",
+      "BisonFi",
+      "Deriverse"
+    ],
+    "route": 45,
+    "metas": 59,
+    "probe": {
+      "accounts": 61,
+      "bytes": 2453
+    },
+    "final": {
+      "accounts": 61,
+      "bytes": 2453,
+      "byteLimit": 4096
+    },
+    "fits": false,
+    "reason": "the transaction names 61 accounts, over 60"
+  },
+  {
+    "name": "ray-usdc-5000-ma40",
+    "pair": "RAY to USDC",
+    "usd": 5000,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Raydium CLMM",
+      "BisonFi",
+      "Raydium"
+    ],
+    "route": 39,
+    "metas": 52,
+    "probe": {
+      "accounts": 55,
+      "bytes": 2250
+    },
+    "final": {
+      "accounts": 55,
+      "bytes": 2284,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "ray-usdc-5000-ma56",
+    "pair": "RAY to USDC",
+    "usd": 5000,
+    "maxAccounts": 56,
+    "version": 1,
+    "venues": [
+      "Raydium",
+      "Raydium",
+      "Deriverse",
+      "Raydium CLMM",
+      "BisonFi"
+    ],
+    "route": 53,
+    "metas": 77,
+    "probe": null,
+    "final": null,
+    "fits": false,
+    "reason": "Jupiter's route lists more than 64 accounts in one instruction (77)"
+  },
+  {
+    "name": "sol-bonk-50-ma24",
+    "pair": "SOL to BONK",
+    "usd": 50,
+    "maxAccounts": 24,
+    "version": 1,
+    "venues": [
+      "Whirlpool"
+    ],
+    "route": 19,
+    "metas": 22,
+    "probe": {
+      "accounts": 36,
+      "bytes": 1631
+    },
+    "final": {
+      "accounts": 36,
+      "bytes": 1657,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "sol-bonk-50-ma30",
+    "pair": "SOL to BONK",
+    "usd": 50,
+    "maxAccounts": 30,
+    "version": 1,
+    "venues": [
+      "Scorch"
+    ],
+    "route": 23,
+    "metas": 29,
+    "probe": {
+      "accounts": 39,
+      "bytes": 1749
+    },
+    "final": {
+      "accounts": 39,
+      "bytes": 1775,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "sol-bonk-50-ma40",
+    "pair": "SOL to BONK",
+    "usd": 50,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Scorch"
+    ],
+    "route": 23,
+    "metas": 29,
+    "probe": {
+      "accounts": 39,
+      "bytes": 1749
+    },
+    "final": {
+      "accounts": 39,
+      "bytes": 1775,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "sol-bonk-5000-ma24",
+    "pair": "SOL to BONK",
+    "usd": 5000,
+    "maxAccounts": 24,
+    "version": 1,
+    "venues": [
+      "Scorch"
+    ],
+    "route": 23,
+    "metas": 29,
+    "probe": {
+      "accounts": 39,
+      "bytes": 1751
+    },
+    "final": {
+      "accounts": 39,
+      "bytes": 1777,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "sol-bonk-5000-ma30",
+    "pair": "SOL to BONK",
+    "usd": 5000,
+    "maxAccounts": 30,
+    "version": 1,
+    "venues": [
+      "Whirlpool",
+      "Scorch"
+    ],
+    "route": 31,
+    "metas": 41,
+    "probe": {
+      "accounts": 47,
+      "bytes": 2025
+    },
+    "final": {
+      "accounts": 47,
+      "bytes": 2051,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "sol-bonk-5000-ma40",
+    "pair": "SOL to BONK",
+    "usd": 5000,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Scorch",
+      "Whirlpool"
+    ],
+    "route": 31,
+    "metas": 41,
+    "probe": {
+      "accounts": 47,
+      "bytes": 2025
+    },
+    "final": {
+      "accounts": 47,
+      "bytes": 2051,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "sol-usdc-0.5-ma12",
+    "pair": "SOL to USDC",
+    "usd": 0.5,
+    "maxAccounts": 12,
+    "version": 1,
+    "venues": [
+      "BisonFi"
+    ],
+    "route": 19,
+    "metas": 26,
+    "probe": {
+      "accounts": 34,
+      "bytes": 1553
+    },
+    "final": {
+      "accounts": 34,
+      "bytes": 1579,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "sol-usdc-0.5-ma16",
+    "pair": "SOL to USDC",
+    "usd": 0.5,
+    "maxAccounts": 16,
+    "version": 1,
+    "venues": [
+      "BisonFi"
+    ],
+    "route": 19,
+    "metas": 26,
+    "probe": {
+      "accounts": 34,
+      "bytes": 1553
+    },
+    "final": {
+      "accounts": 34,
+      "bytes": 1579,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "sol-usdc-0.5-ma20",
+    "pair": "SOL to USDC",
+    "usd": 0.5,
+    "maxAccounts": 20,
+    "version": 1,
+    "venues": [
+      "Hadron"
+    ],
+    "route": 25,
+    "metas": 30,
+    "probe": {
+      "accounts": 40,
+      "bytes": 1749
+    },
+    "final": {
+      "accounts": 40,
+      "bytes": 1775,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "sol-usdc-1-ma40",
+    "pair": "SOL to USDC",
+    "usd": 1,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Meteora DLMM",
+      "Raydium CLMM"
+    ],
+    "route": 31,
+    "metas": 45,
+    "probe": {
+      "accounts": 46,
+      "bytes": 1960
+    },
+    "final": {
+      "accounts": 46,
+      "bytes": 1986,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "sol-usdc-10-ma40",
+    "pair": "SOL to USDC",
+    "usd": 10,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "1DEX",
+      "Deriverse"
+    ],
+    "route": 28,
+    "metas": 38,
+    "probe": {
+      "accounts": 43,
+      "bytes": 1863
+    },
+    "final": {
+      "accounts": 43,
+      "bytes": 1889,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "sol-usdc-50-ma12",
+    "pair": "SOL to USDC",
+    "usd": 50,
+    "maxAccounts": 12,
+    "version": 1,
+    "venues": [
+      "BisonFi"
+    ],
+    "route": 19,
+    "metas": 26,
+    "probe": {
+      "accounts": 34,
+      "bytes": 1555
+    },
+    "final": {
+      "accounts": 34,
+      "bytes": 1581,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "sol-usdc-50-ma16",
+    "pair": "SOL to USDC",
+    "usd": 50,
+    "maxAccounts": 16,
+    "version": 1,
+    "venues": [
+      "BisonFi"
+    ],
+    "route": 19,
+    "metas": 26,
+    "probe": {
+      "accounts": 34,
+      "bytes": 1555
+    },
+    "final": {
+      "accounts": 34,
+      "bytes": 1581,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "sol-usdc-50-ma20",
+    "pair": "SOL to USDC",
+    "usd": 50,
+    "maxAccounts": 20,
+    "version": 1,
+    "venues": [
+      "Hadron"
+    ],
+    "route": 25,
+    "metas": 30,
+    "probe": {
+      "accounts": 40,
+      "bytes": 1751
+    },
+    "final": {
+      "accounts": 40,
+      "bytes": 1777,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "sol-usdc-50-ma40",
+    "pair": "SOL to USDC",
+    "usd": 50,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "BisonFi"
+    ],
+    "route": 19,
+    "metas": 26,
+    "probe": {
+      "accounts": 34,
+      "bytes": 1555
+    },
+    "final": {
+      "accounts": 34,
+      "bytes": 1581,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "sol-usdc-500-ma40",
+    "pair": "SOL to USDC",
+    "usd": 500,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "BisonFi"
+    ],
+    "route": 19,
+    "metas": 26,
+    "probe": {
+      "accounts": 34,
+      "bytes": 1556
+    },
+    "final": {
+      "accounts": 34,
+      "bytes": 1582,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "sol-usdc-500-ma40-v0",
+    "pair": "SOL to USDC",
+    "usd": 500,
+    "maxAccounts": 40,
+    "version": 0,
+    "venues": [
+      "BisonFi"
+    ],
+    "route": 19,
+    "metas": 26,
+    "probe": {
+      "accounts": 35,
+      "bytes": 1397
+    },
+    "final": {
+      "accounts": 35,
+      "bytes": 1397,
+      "byteLimit": 1232
+    },
+    "fits": false,
+    "reason": "the transaction is 1421 bytes, over its 1232"
+  },
+  {
+    "name": "sol-usdc-5000-ma40",
+    "pair": "SOL to USDC",
+    "usd": 5000,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Whirlpool",
+      "BisonFi",
+      "Raydium CLMM"
+    ],
+    "route": 37,
+    "metas": 53,
+    "probe": {
+      "accounts": 52,
+      "bytes": 2171
+    },
+    "final": {
+      "accounts": 52,
+      "bytes": 2197,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "sol-usdc-5000-ma56",
+    "pair": "SOL to USDC",
+    "usd": 5000,
+    "maxAccounts": 56,
+    "version": 1,
+    "venues": [
+      "Hadron",
+      "Scorch",
+      "Whirlpool"
+    ],
+    "route": 43,
+    "metas": 61,
+    "probe": {
+      "accounts": 57,
+      "bytes": 2355
+    },
+    "final": {
+      "accounts": 57,
+      "bytes": 2381,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-bonk-1-ma40",
+    "pair": "USDC to BONK",
+    "usd": 1,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Hadron",
+      "Whirlpool"
+    ],
+    "route": 37,
+    "metas": 44,
+    "probe": {
+      "accounts": 53,
+      "bytes": 2171
+    },
+    "final": {
+      "accounts": 53,
+      "bytes": 2205,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-bonk-10-ma40",
+    "pair": "USDC to BONK",
+    "usd": 10,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Scorch"
+    ],
+    "route": 23,
+    "metas": 29,
+    "probe": {
+      "accounts": 38,
+      "bytes": 1685
+    },
+    "final": {
+      "accounts": 38,
+      "bytes": 1719,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-bonk-50-ma40",
+    "pair": "USDC to BONK",
+    "usd": 50,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Scorch"
+    ],
+    "route": 23,
+    "metas": 29,
+    "probe": {
+      "accounts": 38,
+      "bytes": 1685
+    },
+    "final": {
+      "accounts": 38,
+      "bytes": 1719,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-bonk-500-ma40",
+    "pair": "USDC to BONK",
+    "usd": 500,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Scorch"
+    ],
+    "route": 23,
+    "metas": 29,
+    "probe": {
+      "accounts": 38,
+      "bytes": 1686
+    },
+    "final": {
+      "accounts": 38,
+      "bytes": 1720,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-bonk-5000-ma40",
+    "pair": "USDC to BONK",
+    "usd": 5000,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Scorch"
+    ],
+    "route": 23,
+    "metas": 29,
+    "probe": {
+      "accounts": 38,
+      "bytes": 1687
+    },
+    "final": {
+      "accounts": 38,
+      "bytes": 1721,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-bonk-5000-ma56",
+    "pair": "USDC to BONK",
+    "usd": 5000,
+    "maxAccounts": 56,
+    "version": 1,
+    "venues": [
+      "Scorch",
+      "Hadron",
+      "Whirlpool",
+      "Whirlpool"
+    ],
+    "route": 54,
+    "metas": 75,
+    "probe": null,
+    "final": null,
+    "fits": false,
+    "reason": "Jupiter's route lists more than 64 accounts in one instruction (75)"
+  },
+  {
+    "name": "usdc-cbbtc-10-ma40",
+    "pair": "USDC to CBBTC",
+    "usd": 10,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Deriverse"
+    ],
+    "route": 20,
+    "metas": 26,
+    "probe": {
+      "accounts": 36,
+      "bytes": 1607
+    },
+    "final": {
+      "accounts": 36,
+      "bytes": 1641,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-cbbtc-50-ma40",
+    "pair": "USDC to CBBTC",
+    "usd": 50,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Meteora DLMM",
+      "Meteora DLMM Pro"
+    ],
+    "route": 37,
+    "metas": 53,
+    "probe": {
+      "accounts": 52,
+      "bytes": 2151
+    },
+    "final": {
+      "accounts": 52,
+      "bytes": 2185,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-cbbtc-500-ma40",
+    "pair": "USDC to CBBTC",
+    "usd": 500,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "BisonFi"
+    ],
+    "route": 19,
+    "metas": 26,
+    "probe": {
+      "accounts": 35,
+      "bytes": 1572
+    },
+    "final": {
+      "accounts": 35,
+      "bytes": 1606,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-cbbtc-5000-ma40",
+    "pair": "USDC to CBBTC",
+    "usd": 5000,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "BisonFi"
+    ],
+    "route": 19,
+    "metas": 26,
+    "probe": {
+      "accounts": 35,
+      "bytes": 1573
+    },
+    "final": {
+      "accounts": 35,
+      "bytes": 1607,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-cbbtc-5000-ma56",
+    "pair": "USDC to CBBTC",
+    "usd": 5000,
+    "maxAccounts": 56,
+    "version": 1,
+    "venues": [
+      "BisonFi"
+    ],
+    "route": 19,
+    "metas": 26,
+    "probe": {
+      "accounts": 35,
+      "bytes": 1573
+    },
+    "final": {
+      "accounts": 35,
+      "bytes": 1607,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-jlp-10-ma40",
+    "pair": "USDC to JLP",
+    "usd": 10,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "PancakeSwap",
+      "Meteora DLMM Pro"
+    ],
+    "route": 36,
+    "metas": 48,
+    "probe": {
+      "accounts": 51,
+      "bytes": 2114
+    },
+    "final": {
+      "accounts": 51,
+      "bytes": 2148,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-jlp-50-ma30",
+    "pair": "USDC to JLP",
+    "usd": 50,
+    "maxAccounts": 30,
+    "version": 1,
+    "venues": [
+      "Meteora DLMM Pro",
+      "Whirlpool"
+    ],
+    "route": 29,
+    "metas": 43,
+    "probe": {
+      "accounts": 44,
+      "bytes": 1885
+    },
+    "final": {
+      "accounts": 44,
+      "bytes": 1919,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-jlp-50-ma40",
+    "pair": "USDC to JLP",
+    "usd": 50,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Scorch",
+      "PancakeSwap",
+      "Whirlpool"
+    ],
+    "route": 46,
+    "metas": 62,
+    "probe": {
+      "accounts": 61,
+      "bytes": 2467
+    },
+    "final": {
+      "accounts": 61,
+      "bytes": 2467,
+      "byteLimit": 4096
+    },
+    "fits": false,
+    "reason": "the transaction names 61 accounts, over 60"
+  },
+  {
+    "name": "usdc-jlp-500-ma40",
+    "pair": "USDC to JLP",
+    "usd": 500,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Whirlpool",
+      "Whirlpool",
+      "GoonFi V2"
+    ],
+    "route": 41,
+    "metas": 56,
+    "probe": {
+      "accounts": 56,
+      "bytes": 2288
+    },
+    "final": {
+      "accounts": 56,
+      "bytes": 2322,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-jlp-5000-ma40",
+    "pair": "USDC to JLP",
+    "usd": 5000,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "BisonFi",
+      "Whirlpool",
+      "Whirlpool"
+    ],
+    "route": 40,
+    "metas": 60,
+    "probe": {
+      "accounts": 55,
+      "bytes": 2262
+    },
+    "final": {
+      "accounts": 55,
+      "bytes": 2296,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-jlp-5000-ma56",
+    "pair": "USDC to JLP",
+    "usd": 5000,
+    "maxAccounts": 56,
+    "version": 1,
+    "venues": [
+      "BisonFi",
+      "Whirlpool",
+      "Whirlpool"
+    ],
+    "route": 40,
+    "metas": 56,
+    "probe": {
+      "accounts": 55,
+      "bytes": 2257
+    },
+    "final": {
+      "accounts": 55,
+      "bytes": 2291,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-jup-10-ma40",
+    "pair": "USDC to JUP",
+    "usd": 10,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "BisonFi",
+      "Meteora DLMM"
+    ],
+    "route": 34,
+    "metas": 48,
+    "probe": {
+      "accounts": 50,
+      "bytes": 2079
+    },
+    "final": {
+      "accounts": 50,
+      "bytes": 2113,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-jup-50-ma30",
+    "pair": "USDC to JUP",
+    "usd": 50,
+    "maxAccounts": 30,
+    "version": 1,
+    "venues": [
+      "Whirlpool",
+      "Scorch"
+    ],
+    "route": 31,
+    "metas": 41,
+    "probe": {
+      "accounts": 46,
+      "bytes": 1959
+    },
+    "final": {
+      "accounts": 46,
+      "bytes": 1993,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-jup-50-ma40",
+    "pair": "USDC to JUP",
+    "usd": 50,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Scorch",
+      "Whirlpool",
+      "Raydium CLMM"
+    ],
+    "route": 46,
+    "metas": 58,
+    "probe": {
+      "accounts": 61,
+      "bytes": 2462
+    },
+    "final": {
+      "accounts": 61,
+      "bytes": 2462,
+      "byteLimit": 4096
+    },
+    "fits": false,
+    "reason": "the transaction names 61 accounts, over 60"
+  },
+  {
+    "name": "usdc-jup-500-ma40",
+    "pair": "USDC to JUP",
+    "usd": 500,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Deriverse",
+      "Whirlpool",
+      "Scorch"
+    ],
+    "route": 45,
+    "metas": 59,
+    "probe": {
+      "accounts": 60,
+      "bytes": 2437
+    },
+    "final": {
+      "accounts": 60,
+      "bytes": 2471,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-jup-500-ma40-v0",
+    "pair": "USDC to JUP",
+    "usd": 500,
+    "maxAccounts": 40,
+    "version": 0,
+    "venues": [
+      "BisonFi",
+      "Hadron",
+      "Whirlpool"
+    ],
+    "route": 44,
+    "metas": 60,
+    "probe": {
+      "accounts": 61,
+      "bytes": 1741
+    },
+    "final": {
+      "accounts": 61,
+      "bytes": 1741,
+      "byteLimit": 1232
+    },
+    "fits": false,
+    "reason": "the transaction is 1772 bytes, over its 1232"
+  },
+  {
+    "name": "usdc-jup-5000-ma40",
+    "pair": "USDC to JUP",
+    "usd": 5000,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "BisonFi",
+      "Whirlpool",
+      "Scorch"
+    ],
+    "route": 42,
+    "metas": 59,
+    "probe": {
+      "accounts": 57,
+      "bytes": 2338
+    },
+    "final": {
+      "accounts": 57,
+      "bytes": 2372,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-jup-5000-ma56",
+    "pair": "USDC to JUP",
+    "usd": 5000,
+    "maxAccounts": 56,
+    "version": 1,
+    "venues": [
+      "Hadron",
+      "Scorch",
+      "BisonFi",
+      "Whirlpool"
+    ],
+    "route": 54,
+    "metas": 79,
+    "probe": null,
+    "final": null,
+    "fits": false,
+    "reason": "Jupiter's route lists more than 64 accounts in one instruction (79)"
+  },
+  {
+    "name": "usdc-pump-50-ma40",
+    "pair": "USDC to PUMP",
+    "usd": 50,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "BisonFi",
+      "Raydium CLMM"
+    ],
+    "route": 36,
+    "metas": 47,
+    "probe": {
+      "accounts": 51,
+      "bytes": 2110
+    },
+    "final": {
+      "accounts": 51,
+      "bytes": 2110,
+      "byteLimit": 4096
+    },
+    "fits": false,
+    "reason": "an account created under a token program other than SPL Token"
+  },
+  {
+    "name": "usdc-ray-10-ma40",
+    "pair": "USDC to RAY",
+    "usd": 10,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "BisonFi",
+      "Raydium CLMM"
+    ],
+    "route": 34,
+    "metas": 43,
+    "probe": {
+      "accounts": 50,
+      "bytes": 2074
+    },
+    "final": {
+      "accounts": 50,
+      "bytes": 2108,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-ray-50-ma40",
+    "pair": "USDC to RAY",
+    "usd": 50,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "BisonFi",
+      "Raydium CLMM"
+    ],
+    "route": 34,
+    "metas": 43,
+    "probe": {
+      "accounts": 50,
+      "bytes": 2074
+    },
+    "final": {
+      "accounts": 50,
+      "bytes": 2108,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-ray-500-ma40",
+    "pair": "USDC to RAY",
+    "usd": 500,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "BisonFi",
+      "Scorch",
+      "Raydium CLMM"
+    ],
+    "route": 44,
+    "metas": 62,
+    "probe": {
+      "accounts": 59,
+      "bytes": 2403
+    },
+    "final": {
+      "accounts": 59,
+      "bytes": 2437,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-ray-5000-ma40",
+    "pair": "USDC to RAY",
+    "usd": 5000,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "BisonFi",
+      "Raydium",
+      "Raydium CLMM"
+    ],
+    "route": 39,
+    "metas": 52,
+    "probe": {
+      "accounts": 55,
+      "bytes": 2250
+    },
+    "final": {
+      "accounts": 55,
+      "bytes": 2284,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-ray-5000-ma56",
+    "pair": "USDC to RAY",
+    "usd": 5000,
+    "maxAccounts": 56,
+    "version": 1,
+    "venues": [
+      "Scorch",
+      "BisonFi",
+      "Raydium CLMM"
+    ],
+    "route": 44,
+    "metas": 62,
+    "probe": {
+      "accounts": 59,
+      "bytes": 2404
+    },
+    "final": {
+      "accounts": 59,
+      "bytes": 2438,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-sol-1-ma40",
+    "pair": "USDC to SOL",
+    "usd": 1,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Hadron",
+      "1DEX"
+    ],
+    "route": 33,
+    "metas": 42,
+    "probe": {
+      "accounts": 49,
+      "bytes": 2055
+    },
+    "final": {
+      "accounts": 49,
+      "bytes": 2081,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-sol-10-ma40",
+    "pair": "USDC to SOL",
+    "usd": 10,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "BisonFi"
+    ],
+    "route": 19,
+    "metas": 26,
+    "probe": {
+      "accounts": 35,
+      "bytes": 1587
+    },
+    "final": {
+      "accounts": 35,
+      "bytes": 1613,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-sol-50-ma40",
+    "pair": "USDC to SOL",
+    "usd": 50,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Whirlpool",
+      "Raydium CLMM",
+      "PancakeSwap"
+    ],
+    "route": 39,
+    "metas": 52,
+    "probe": {
+      "accounts": 55,
+      "bytes": 2263
+    },
+    "final": {
+      "accounts": 55,
+      "bytes": 2289,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-sol-50-ma40-v0",
+    "pair": "USDC to SOL",
+    "usd": 50,
+    "maxAccounts": 40,
+    "version": 0,
+    "venues": [
+      "Hadron"
+    ],
+    "route": 25,
+    "metas": 30,
+    "probe": {
+      "accounts": 42,
+      "bytes": 1376
+    },
+    "final": {
+      "accounts": 42,
+      "bytes": 1376,
+      "byteLimit": 1232
+    },
+    "fits": false,
+    "reason": "the transaction is 1400 bytes, over its 1232"
+  },
+  {
+    "name": "usdc-sol-500-ma40",
+    "pair": "USDC to SOL",
+    "usd": 500,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Meteora DLMM",
+      "BisonFi"
+    ],
+    "route": 28,
+    "metas": 46,
+    "probe": {
+      "accounts": 44,
+      "bytes": 1901
+    },
+    "final": {
+      "accounts": 44,
+      "bytes": 1927,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-sol-5000-ma40",
+    "pair": "USDC to SOL",
+    "usd": 5000,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Deriverse",
+      "BisonFi"
+    ],
+    "route": 28,
+    "metas": 42,
+    "probe": {
+      "accounts": 44,
+      "bytes": 1903
+    },
+    "final": {
+      "accounts": 44,
+      "bytes": 1929,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-sol-5000-ma40-v0",
+    "pair": "USDC to SOL",
+    "usd": 5000,
+    "maxAccounts": 40,
+    "version": 0,
+    "venues": [
+      "Hadron",
+      "BisonFi"
+    ],
+    "route": 31,
+    "metas": 46,
+    "probe": {
+      "accounts": 48,
+      "bytes": 1471
+    },
+    "final": {
+      "accounts": 48,
+      "bytes": 1471,
+      "byteLimit": 1232
+    },
+    "fits": false,
+    "reason": "the transaction is 1495 bytes, over its 1232"
+  },
+  {
+    "name": "usdc-sol-5000-ma56",
+    "pair": "USDC to SOL",
+    "usd": 5000,
+    "maxAccounts": 56,
+    "version": 1,
+    "venues": [
+      "BisonFi"
+    ],
+    "route": 19,
+    "metas": 26,
+    "probe": {
+      "accounts": 35,
+      "bytes": 1589
+    },
+    "final": {
+      "accounts": 35,
+      "bytes": 1615,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-usdt-10-ma30",
+    "pair": "USDC to USDT",
+    "usd": 10,
+    "maxAccounts": 30,
+    "version": 1,
+    "venues": [
+      "Byreal"
+    ],
+    "route": 25,
+    "metas": 31,
+    "probe": {
+      "accounts": 40,
+      "bytes": 1735
+    },
+    "final": {
+      "accounts": 40,
+      "bytes": 1769,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-usdt-10-ma40",
+    "pair": "USDC to USDT",
+    "usd": 10,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Whirlpool",
+      "Whirlpool",
+      "Perena",
+      "BisonFi"
+    ],
+    "route": 48,
+    "metas": 68,
+    "probe": null,
+    "final": null,
+    "fits": false,
+    "reason": "Jupiter's route lists more than 64 accounts in one instruction (68)"
+  },
+  {
+    "name": "usdc-usdt-50-ma40",
+    "pair": "USDC to USDT",
+    "usd": 50,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "BisonFi",
+      "Orca V2",
+      "Byreal"
+    ],
+    "route": 45,
+    "metas": 60,
+    "probe": {
+      "accounts": 60,
+      "bytes": 2416
+    },
+    "final": {
+      "accounts": 60,
+      "bytes": 2450,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-usdt-500-ma40",
+    "pair": "USDC to USDT",
+    "usd": 500,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Deriverse",
+      "Byreal"
+    ],
+    "route": 34,
+    "metas": 47,
+    "probe": {
+      "accounts": 49,
+      "bytes": 2050
+    },
+    "final": {
+      "accounts": 49,
+      "bytes": 2084,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-usdt-5000-ma40",
+    "pair": "USDC to USDT",
+    "usd": 5000,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Byreal",
+      "Deriverse"
+    ],
+    "route": 34,
+    "metas": 47,
+    "probe": {
+      "accounts": 49,
+      "bytes": 2051
+    },
+    "final": {
+      "accounts": 49,
+      "bytes": 2085,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-usdt-5000-ma56",
+    "pair": "USDC to USDT",
+    "usd": 5000,
+    "maxAccounts": 56,
+    "version": 1,
+    "venues": [
+      "Byreal",
+      "Deriverse"
+    ],
+    "route": 34,
+    "metas": 47,
+    "probe": {
+      "accounts": 49,
+      "bytes": 2051
+    },
+    "final": {
+      "accounts": 49,
+      "bytes": 2085,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-zec-10-ma40",
+    "pair": "USDC to ZEC",
+    "usd": 10,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Raydium CLMM",
+      "Meteora DLMM"
+    ],
+    "route": 36,
+    "metas": 47,
+    "probe": {
+      "accounts": 52,
+      "bytes": 2141
+    },
+    "final": {
+      "accounts": 52,
+      "bytes": 2175,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-zec-50-ma40",
+    "pair": "USDC to ZEC",
+    "usd": 50,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "BisonFi",
+      "Whirlpool",
+      "GoonFi V2"
+    ],
+    "route": 39,
+    "metas": 60,
+    "probe": {
+      "accounts": 54,
+      "bytes": 2227
+    },
+    "final": {
+      "accounts": 54,
+      "bytes": 2261,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-zec-500-ma40",
+    "pair": "USDC to ZEC",
+    "usd": 500,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "GoonFi V2",
+      "Whirlpool"
+    ],
+    "route": 29,
+    "metas": 42,
+    "probe": {
+      "accounts": 44,
+      "bytes": 1883
+    },
+    "final": {
+      "accounts": 44,
+      "bytes": 1917,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-zec-5000-ma40",
+    "pair": "USDC to ZEC",
+    "usd": 5000,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "GoonFi V2",
+      "Scorch"
+    ],
+    "route": 30,
+    "metas": 45,
+    "probe": {
+      "accounts": 45,
+      "bytes": 1933
+    },
+    "final": {
+      "accounts": 45,
+      "bytes": 1967,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-zec-5000-ma56",
+    "pair": "USDC to ZEC",
+    "usd": 5000,
+    "maxAccounts": 56,
+    "version": 1,
+    "venues": [
+      "Scorch",
+      "BisonFi",
+      "Meteora DLMM",
+      "GoonFi V2"
+    ],
+    "route": 50,
+    "metas": 83,
+    "probe": null,
+    "final": null,
+    "fits": false,
+    "reason": "Jupiter's route lists more than 64 accounts in one instruction (83)"
+  },
+  {
+    "name": "usdt-usdc-10-ma30",
+    "pair": "USDT to USDC",
+    "usd": 10,
+    "maxAccounts": 30,
+    "version": 1,
+    "venues": [
+      "Deriverse"
+    ],
+    "route": 20,
+    "metas": 26,
+    "probe": {
+      "accounts": 36,
+      "bytes": 1606
+    },
+    "final": {
+      "accounts": 36,
+      "bytes": 1640,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdt-usdc-10-ma40",
+    "pair": "USDT to USDC",
+    "usd": 10,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "BisonFi",
+      "PancakeSwap",
+      "Byreal"
+    ],
+    "route": 46,
+    "metas": 62,
+    "probe": {
+      "accounts": 61,
+      "bytes": 2449
+    },
+    "final": {
+      "accounts": 61,
+      "bytes": 2449,
+      "byteLimit": 4096
+    },
+    "fits": false,
+    "reason": "the transaction names 61 accounts, over 60"
+  },
+  {
+    "name": "usdt-usdc-50-ma30",
+    "pair": "USDT to USDC",
+    "usd": 50,
+    "maxAccounts": 30,
+    "version": 1,
+    "venues": [
+      "Byreal"
+    ],
+    "route": 25,
+    "metas": 31,
+    "probe": {
+      "accounts": 40,
+      "bytes": 1735
+    },
+    "final": {
+      "accounts": 40,
+      "bytes": 1769,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdt-usdc-50-ma40",
+    "pair": "USDT to USDC",
+    "usd": 50,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Byreal",
+      "Raydium CLMM",
+      "Whirlpool"
+    ],
+    "route": 47,
+    "metas": 60,
+    "probe": {
+      "accounts": 62,
+      "bytes": 2480
+    },
+    "final": {
+      "accounts": 62,
+      "bytes": 2480,
+      "byteLimit": 4096
+    },
+    "fits": false,
+    "reason": "the transaction names 62 accounts, over 60"
+  },
+  {
+    "name": "usdt-usdc-500-ma40",
+    "pair": "USDT to USDC",
+    "usd": 500,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Byreal"
+    ],
+    "route": 25,
+    "metas": 31,
+    "probe": {
+      "accounts": 40,
+      "bytes": 1736
+    },
+    "final": {
+      "accounts": 40,
+      "bytes": 1770,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdt-usdc-5000-ma40",
+    "pair": "USDT to USDC",
+    "usd": 5000,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Byreal",
+      "Deriverse"
+    ],
+    "route": 34,
+    "metas": 47,
+    "probe": {
+      "accounts": 49,
+      "bytes": 2051
+    },
+    "final": {
+      "accounts": 49,
+      "bytes": 2085,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdt-usdc-5000-ma56",
+    "pair": "USDT to USDC",
+    "usd": 5000,
+    "maxAccounts": 56,
+    "version": 1,
+    "venues": [
+      "Byreal",
+      "Deriverse"
+    ],
+    "route": 34,
+    "metas": 47,
+    "probe": {
+      "accounts": 49,
+      "bytes": 2051
+    },
+    "final": {
+      "accounts": 49,
+      "bytes": 2085,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "zec-usdc-10-ma40",
+    "pair": "ZEC to USDC",
+    "usd": 10,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "GoonFi V2"
+    ],
+    "route": 20,
+    "metas": 26,
+    "probe": {
+      "accounts": 36,
+      "bytes": 1602
+    },
+    "final": {
+      "accounts": 36,
+      "bytes": 1636,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "zec-usdc-50-ma40",
+    "pair": "ZEC to USDC",
+    "usd": 50,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "GoonFi V2"
+    ],
+    "route": 20,
+    "metas": 26,
+    "probe": {
+      "accounts": 36,
+      "bytes": 1603
+    },
+    "final": {
+      "accounts": 36,
+      "bytes": 1637,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "zec-usdc-500-ma40",
+    "pair": "ZEC to USDC",
+    "usd": 500,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Scorch"
+    ],
+    "route": 23,
+    "metas": 29,
+    "probe": {
+      "accounts": 38,
+      "bytes": 1686
+    },
+    "final": {
+      "accounts": 38,
+      "bytes": 1720,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "zec-usdc-5000-ma40",
+    "pair": "ZEC to USDC",
+    "usd": 5000,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Scorch",
+      "GoonFi V2"
+    ],
+    "route": 30,
+    "metas": 45,
+    "probe": {
+      "accounts": 45,
+      "bytes": 1933
+    },
+    "final": {
+      "accounts": 45,
+      "bytes": 1967,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "zec-usdc-5000-ma56",
+    "pair": "ZEC to USDC",
+    "usd": 5000,
+    "maxAccounts": 56,
+    "version": 1,
+    "venues": [
+      "Scorch",
+      "GoonFi V2"
+    ],
+    "route": 30,
+    "metas": 45,
+    "probe": {
+      "accounts": 45,
+      "bytes": 1933
+    },
+    "final": {
+      "accounts": 45,
+      "bytes": 1967,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  }
+]

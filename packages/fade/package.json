@@ -1,0 +1,25 @@
+{
+  "name": "@swapback/fade",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "generate": "node scripts/generate.mjs",
+    "idl:pull": "node scripts/idl.mjs pull",
+    "idl:check": "node scripts/idl.mjs check",
+    "test": "node scripts/idl.mjs check && node scripts/generate.mjs --check && node --test scripts/idl.test.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@solana/kit": "8.6.0",
+    "@solana/program-client-core": "8.6.0"
+  },
+  "devDependencies": {
+    "@codama/nodes-from-anchor": "1.5.6",
+    "@codama/renderers-js": "2.5.0",
+    "codama": "1.11.0",
+    "typescript": "7.0.2"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "note": "the Worker's answer (apps/api src/coingecko/) to the GeckoTerminal answers recorded on 2026-12-14 in apps/api/test/fixtures/coingecko; apps/api test/coingecko.test.ts checks it",
+  "path": "/v1/market/context?mint=DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+  "body": {
+    "context": {
+      "priceUsd": 0.00000199,
+      "priceSource": "aggregated",
+      "change24hPct": -4.18153397218888,
+      "marketCapUsd": 175083044.9557751,
+      "fdvUsd": 165049113.762999,
+      "liquidityUsd": 1252289.3296293933,
+      "volume24hUsd": 173884.861224986,
+      "holders": 1015251,
+      "top10Pct": 40.36,
+      "score": 54.29142207792208
+    }
+  }
+}

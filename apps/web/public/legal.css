@@ -1,0 +1,13 @@
+/* The privacy policy and the terms of use (privacy.html, terms.html): plain pages, system fonts only,
+   so they load nothing off the app's origin. */
+:root { color-scheme: dark; }
+body { margin: 0; background: #0c0a12; color: #f0eee8; font: 15px/1.6 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+main { max-width: 680px; margin: 0 auto; padding: 24px 20px calc(48px + env(safe-area-inset-bottom)); overflow-wrap: anywhere; }
+h1 { font-size: 26px; line-height: 1.25; margin: 16px 0 4px; }
+h2 { font-size: 17px; margin: 28px 0 6px; }
+p, li { color: #d8d4e2; }
+ul { padding-left: 20px; }
+a { color: #a996ff; }
+.updated { color: #a7a2b6; font-size: 13px; margin: 0 0 16px; }
+.back { font-size: 14px; display: inline-block; padding: 4px 0; }
+footer { margin-top: 32px; font-size: 13px; color: #a7a2b6; }

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; }
+  body { width: 1200px; height: 630px; background: #0c0a12; color: #f0eee8; font-family: Inter, sans-serif; overflow: hidden; }
+  .card { position: relative; width: 1200px; height: 630px; box-sizing: border-box; padding: 72px 80px; display: flex; align-items: center; gap: 64px; }
+  .glow { position: absolute; right: -120px; top: -160px; width: 720px; height: 720px; border-radius: 50%; background: radial-gradient(circle, rgba(124,92,255,0.28), rgba(124,92,255,0) 65%); }
+  .text { position: relative; flex: 1 1 auto; display: flex; flex-direction: column; gap: 28px; }
+  .wordmark { display: inline-flex; align-items: flex-start; align-self: flex-start; font-family: Poppins, sans-serif; font-weight: 700; font-size: 34px; line-height: 1.5; letter-spacing: -0.02em; white-space: nowrap; color: #f2f0eb; }
+  .wordmark i { position: relative; flex: none; width: 0.4348em; height: 0.4348em; margin: 0.5354em 0.1em 0 0; }
+  .wordmark i::before, .wordmark i::after { content: ''; position: absolute; width: 0.2174em; height: 0.2174em; }
+  .wordmark i::before { left: 0; top: 0; background: #f2f0eb; }
+  .wordmark i::after { left: 0.2174em; top: 0.2174em; background: #7c5cff; }
+  .wordmark b { width: 2.6em; }
+  .wordmark em { font-style: normal; color: #7c5cff; }
+  h1 { margin: 0; font-family: Poppins, sans-serif; font-weight: 700; font-size: 72px; line-height: 1.05; letter-spacing: -0.01em; }
+  h1 em { font-style: normal; color: #6fe3b4; }
+  p { margin: 0; font-size: 26px; line-height: 1.4; color: #a7a2b6; max-width: 560px; }
+  .chips { display: flex; gap: 12px; }
+  .chip { height: 52px; padding: 0 20px; border-radius: 14px; border: 2px solid rgba(240,238,232,0.16); background: #15121f; font-size: 22px; font-weight: 600; display: flex; align-items: center; }
+  .chip.on { background: #7c5cff; border-color: #7c5cff; color: #fff; }
+  .art { position: relative; flex: none; width: 360px; height: 360px; }
+  .fade { position: absolute; left: 80px; bottom: 56px; display: flex; align-items: center; gap: 14px; font-size: 20px; color: #a7a2b6; }
+  .fade b { height: 40px; padding: 0 14px; border-radius: 10px; background: #7c5cff; color: #fff; font-family: Poppins, sans-serif; font-size: 18px; display: flex; align-items: center; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="glow"></div>
+  <div class="text">
+    <div class="wordmark"><b>FADE</b><i></i><em>SWAP</em></div>
+    <h1>Every swap<br>can <em>come back</em></h1>
+    <p>Swap on Solana. Pick how your swap can come back, sent in USDC.</p>
+    <div class="chips"><span class="chip">10%</span><span class="chip on">25%</span><span class="chip">50%</span><span class="chip">Full</span></div>
+  </div>
+  <svg class="art" viewBox="0 0 360 360" aria-hidden="true">
+    <circle cx="180" cy="180" r="150" fill="#15121f" />
+    <path d="M96 150a90 90 0 0 1 154-48" fill="none" stroke="#7c5cff" stroke-width="22" stroke-linecap="round" />
+    <path d="M232 70l26 34-42 8" fill="none" stroke="#7c5cff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M264 210a90 90 0 0 1-154 48" fill="none" stroke="#6fe3b4" stroke-width="22" stroke-linecap="round" />
+    <path d="M128 290l-26-34 42-8" fill="none" stroke="#6fe3b4" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" />
+    <text x="180" y="196" text-anchor="middle" font-family="Poppins, sans-serif" font-weight="700" font-size="46" fill="#f0eee8">USDC</text>
+  </svg>
+  <div class="fade"><b>Fade</b>Rewards resolved on chain by Fade</div>
+</div>
+</body>
+</html>

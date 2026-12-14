@@ -1,0 +1,66 @@
+{
+  "recordedAt": "2026-12-14",
+  "request": "GET https://pro-api.coingecko.com/api/v3/onchain/networks/solana/tokens/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263/info",
+  "status": 200,
+  "body": {
+    "data": {
+      "id": "solana_DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+      "type": "token",
+      "attributes": {
+        "address": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+        "name": "Bonk",
+        "symbol": "Bonk",
+        "decimals": 5,
+        "image_url": "https://coin-images.coingecko.com/coins/images/28600/large/bonk.jpg?1696527587",
+        "image": {
+          "thumb": "https://coin-images.coingecko.com/coins/images/28600/thumb/bonk.jpg?1696527587",
+          "small": "https://coin-images.coingecko.com/coins/images/28600/small/bonk.jpg?1696527587",
+          "large": "https://coin-images.coingecko.com/coins/images/28600/large/bonk.jpg?1696527587"
+        },
+        "banner_image_url": "https://assets.geckoterminal.com/mtbrza38irdzqv8grql1hhm2zy3f",
+        "coingecko_coin_id": "bonk",
+        "websites": [
+          "https://www.bonkcoin.com"
+        ],
+        "discord_url": "https://discord.gg/ubqvDDFUhf",
+        "farcaster_url": null,
+        "zora_url": null,
+        "telegram_handle": null,
+        "twitter_handle": "bonk_inu",
+        "gt_score": 54.29142207792208,
+        "gt_score_details": {
+          "pool": 62.857,
+          "transaction": 64.0,
+          "creation": 100.0,
+          "info": 100.0,
+          "holders": 68.75
+        },
+        "gt_verified": true,
+        "categories": [
+          "Bonk Flippers",
+          "Charms Character"
+        ],
+        "gt_category_ids": [
+          "bonk-flippers",
+          "charms-character"
+        ],
+        "holders": {
+          "count": 1015251,
+          "distribution_percentage": {
+            "top_10": "40.3602",
+            "11_20": "9.8132",
+            "21_40": "11.681",
+            "rest": "38.1456"
+          },
+          "last_updated": "2026-12-14T13:49:27Z"
+        },
+        "mint_authority": "no",
+        "freeze_authority": "no",
+        "is_honeypot": "unknown",
+        "is_nsfw": false,
+        "developer_address": "ERo5RiMfU5GcuWwmikUr6ZpcCGy79nmMrpmTak6DmDQG",
+        "developer_holding_percentage": "0.0"
+      }
+    }
+  }
+}

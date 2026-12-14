@@ -1,0 +1,25 @@
+// The devnet demo of the app (docs/architecture.md §6, "The devnet demo"): the Worker
+// swapback-devnet, at https://swap-devnet.fade.finance (its one route, a custom domain one label under
+// fade.finance so the zone's Universal SSL certificate covers it) and, as a fallback for now, at
+// https://swapback-devnet.your-account.workers.dev, serving the devnet build (`pnpm build:devnet`,
+// apps/web/dist) as static files only: no script, no binding, no variable, no other route (never
+// swap.fade.finance, mainnet's: check-devnet-site.mjs allows exactly this one). Every path that is not a file (/, /wallet-check) answers index.html (single-page
+// application). Deploy it only through the guarded script, which passes this file as `--config`
+// and refuses a bundle that is not a devnet build (scripts/wrangler-env.sh, apps/web/scripts/check-devnet-site.mjs):
+//   pnpm build:devnet && scripts/wrangler-env.sh web-devnet deploy
+// The devnet build reaches devnet's RPC and Fade's devnet keeper API from the browser, and Fade
+// Swap's API Worker (swapback-api-devnet, apps/api/wrangler.jsonc env devnet) for its faucet route only
+// (apps/api/src/faucet.ts): this Worker stays static files.
+{
+  "$schema": "../api/node_modules/wrangler/config-schema.json",
+  "name": "swapback-devnet",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "routes": [{ "pattern": "swap-devnet.fade.finance", "custom_domain": true }],
+  "send_metrics": false,
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}

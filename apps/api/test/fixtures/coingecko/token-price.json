@@ -1,0 +1,38 @@
+{
+  "recordedAt": "2026-12-04",
+  "request": "GET https://pro-api.coingecko.com/api/v3/simple/token_price/solana?contract_addresses=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v,So11111111111111111111111111111111111111112,Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB,JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN,DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263,321eh8it77bybx3eE5usWnpao99dhNKbgkkFxSh638fo&vs_currencies=usd&include_market_cap=true&include_24hr_change=true&include_last_updated_at=true",
+  "note": "Analyst plan, key sent in the x-cg-pro-api-key header and not recorded here; recorded before the Worker added precision=full, which changes only how many digits a price has; the last mint is a random address CoinGecko does not list, so it is absent from the answer",
+  "status": 200,
+  "body": {
+    "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263": {
+      "usd": 1.99e-06,
+      "usd_market_cap": 175083044.9557751,
+      "usd_24h_change": -4.18153397218888,
+      "last_updated_at": 1796395983
+    },
+    "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN": {
+      "usd": 0.226715,
+      "usd_market_cap": 751325863.0709707,
+      "usd_24h_change": 0.7819016826500168,
+      "last_updated_at": 1796395983
+    },
+    "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB": {
+      "usd": 0.998623,
+      "usd_market_cap": 172440538471.2801,
+      "usd_24h_change": -0.0012890461303938744,
+      "last_updated_at": 1796395973
+    },
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": {
+      "usd": 0.999059,
+      "usd_market_cap": 68304835740.448875,
+      "usd_24h_change": -0.009771130475088777,
+      "last_updated_at": 1796395983
+    },
+    "So11111111111111111111111111111111111111112": {
+      "usd": 64.65,
+      "usd_market_cap": 912992006.6656249,
+      "usd_24h_change": -2.285343708019133,
+      "last_updated_at": 1796395997
+    }
+  }
+}

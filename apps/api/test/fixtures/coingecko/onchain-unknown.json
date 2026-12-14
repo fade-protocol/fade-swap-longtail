@@ -1,0 +1,12 @@
+{
+  "recordedAt": "2026-12-14",
+  "request": "GET https://pro-api.coingecko.com/api/v3/onchain/networks/solana/tokens/11111111111111111111111111111112/info",
+  "status": 404,
+  "body": {
+    "status": {
+      "timestamp": "2026-12-14T14:00:47.048Z",
+      "error_code": 404,
+      "error_message": "Not found"
+    }
+  }
+}

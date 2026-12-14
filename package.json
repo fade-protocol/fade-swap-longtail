@@ -1,0 +1,22 @@
+{
+  "name": "swapback",
+  "private": true,
+  "packageManager": "pnpm@10.34.9",
+  "scripts": {
+    "dev": "pnpm --filter @swapback/web dev",
+    "build": "pnpm --filter @swapback/web build",
+    "build:mainnet": "pnpm --filter @swapback/web build:mainnet",
+    "build:mainnet-stub": "pnpm --filter @swapback/web build:mainnet-stub",
+    "build:mainnet-e2e": "pnpm --filter @swapback/web build:mainnet-e2e",
+    "build:devnet": "pnpm --filter @swapback/web build:devnet",
+    "preview": "pnpm --filter @swapback/web preview",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "build:api": "pnpm --filter @swapback/api build",
+    "verify": "bash scripts/verify.sh",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "husky": "9.1.7"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "recordedAt": "2026-11-30",
+  "request": "GET https://lite-api.jup.ag/price/v3?ids=So11111111111111111111111111111111111111112,EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+  "note": "keyless, read-only; the taker is a fresh random address that holds nothing",
+  "status": 200,
+  "body": {
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": {
+      "createdAt": "2024-06-05T08:55:25.527Z",
+      "liquidity": 348292152.0109263,
+      "usdPrice": 0.9995970969805652,
+      "blockId": 475737037,
+      "decimals": 6,
+      "priceChange24h": -0.020860218259793936
+    },
+    "So11111111111111111111111111111111111111112": {
+      "createdAt": "2024-06-05T08:55:25.527Z",
+      "liquidity": 762972956.3712337,
+      "usdPrice": 71.65579060372788,
+      "blockId": 475737036,
+      "decimals": 9,
+      "priceChange24h": 3.3369104980900817
+    }
+  }
+}

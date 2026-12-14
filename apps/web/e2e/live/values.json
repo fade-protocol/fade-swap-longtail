@@ -1,0 +1,8 @@
+{
+  "VITE_MAINNET_FADE_PROGRAM": "GA5jhYrymnpMNrprG2qHQxEkztgYoNqvfKzvJWpLYAYW",
+  "VITE_MAINNET_USDC_MINT": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+  "VITE_MAINNET_SHARE_ACCOUNT": "A4pPqkjBTD65xVqhWjPUvuYswBTo7PD24rf6HhcagUe4",
+  "VITE_MAINNET_SWAP_API_URL": "https://swap.e2e.invalid",
+  "VITE_MAINNET_FADE_API_URL": "https://fade-api.e2e.invalid",
+  "VITE_MAINNET_RPC_URL": "https://swap.e2e.invalid/rpc"
+}

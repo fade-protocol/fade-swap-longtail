@@ -1,0 +1,17 @@
+{
+ "recordedAt": "2026-12-03",
+ "source": "lite-api.jup.ag (keyless, read-only) during the mainnet fork run: USDC to JUP through Raydium CLMM, 150 USDC; swap #4, refused as \"the price moved\" with quote and build identical",
+ "quote": {
+  "inAmount": "150000000",
+  "outAmount": "702593131",
+  "otherAmountThreshold": "699080166",
+  "slippageBps": 50
+ },
+ "build": {
+  "inAmount": "150000000",
+  "outAmount": "702593131",
+  "otherAmountThreshold": "699080166",
+  "slippageBps": 50,
+  "swapInstructionData": "0ZhTk3z+2OkAgNHwCAAAAABruOApAAAAADIAAAAAAAIAAAAaECcAARoQJwEC"
+ }
+}

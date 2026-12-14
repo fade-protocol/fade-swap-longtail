@@ -1,0 +1,57 @@
+{
+  "recordedAt": "2026-12-07",
+  "request": "GET https://api.jup.ag/price/v3?ids=<the mints below>",
+  "note": "keyless, read-only; the sizes of m4-record.ts are converted with these prices. The pairs: USDC with SOL, USDT, JUP and BONK, and four of Jupiter top-traded (24 h) SPL tokens of that day (cbBTC, JLP, RAY, ZEC); PUMP, a Token-2022 top token, for its refusal",
+  "symbols": {
+    "USDC": {
+      "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "decimals": 6,
+      "usdPrice": 0.9996983335031733
+    },
+    "SOL": {
+      "mint": "So11111111111111111111111111111111111111112",
+      "decimals": 9,
+      "usdPrice": 61.4875642129181
+    },
+    "USDT": {
+      "mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+      "decimals": 6,
+      "usdPrice": 0.9990541015933693
+    },
+    "JUP": {
+      "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+      "decimals": 6,
+      "usdPrice": 0.20790806461327319
+    },
+    "BONK": {
+      "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+      "decimals": 5,
+      "usdPrice": 1.937598419501828e-06
+    },
+    "CBBTC": {
+      "mint": "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+      "decimals": 8,
+      "usdPrice": 46739.972164623025
+    },
+    "JLP": {
+      "mint": "27G8MtK7VtTcCHkpASjSDdkWWYfoqT6ggEuKidVJidD4",
+      "decimals": 6,
+      "usdPrice": 3.324333907957065
+    },
+    "RAY": {
+      "mint": "4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R",
+      "decimals": 6,
+      "usdPrice": 1.1969644107356288
+    },
+    "ZEC": {
+      "mint": "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS",
+      "decimals": 8,
+      "usdPrice": 790.8073136796487
+    },
+    "PUMP": {
+      "mint": "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
+      "decimals": 6,
+      "usdPrice": 0.0023271425765855505
+    }
+  }
+}
