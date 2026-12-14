@@ -253,7 +253,8 @@ export const KnowCardView = ({ token, state, chart, standIn, movedPct, open: ask
           <div className="kbys-token">
             <span className="kbys-token-text">
               <span className="kbys-name">
-                {token.name} · {token.symbol}
+                {/* the symbol never alone on a line when the name wraps (the desktop aside) */}
+                {token.name}{'\u00a0·\u00a0'}{token.symbol}
               </span>
               <span className="kbys-sub">
                 {token.verified && (
@@ -339,6 +340,15 @@ export const KnowBeforeYouSwap = ({ token, quoteKey }: { token: CardToken; quote
   const [open, setOpen] = useState(false);
   const price = state.kind === 'ok' ? state.context.priceUsd : null;
   const moved = useMovedSinceQuote(quoteKey ? `${token.mint}:${quoteKey}` : null, price);
+  // Beside the swap (from 1280 px) the swap column moves to the group's left edge while a card is
+  // there (styles.css): once one has shown (the skeleton from the first paint), a market Worker that
+  // turns out unreachable leaves an empty marker in its place, so that the column the buyer may be
+  // typing in does not jump 210 px back to the centre. A page that never showed a card stays centred.
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (state.kind !== 'none') setShown(true);
+  }, [state.kind]);
+  if (state.kind === 'none' && shown && aside) return <div className="kbys-gone" aria-hidden="true" />;
   return (
     // keyed by the token: a new token's card rises in afresh
     <KnowCardView key={token.mint} token={token} state={state} chart={state.kind === 'ok' ? chart : null} standIn={stand.symbol} movedPct={moved} open={open} onToggle={() => setOpen((o) => !o)} layout={aside ? 'aside' : 'inline'} />

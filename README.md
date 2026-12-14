@@ -6,8 +6,8 @@ USD value comes back in USDC, automatically, with nothing to claim. Next to the 
 market data and "Know before you swap" show the buyer what the token is before they sign.
 
 - Live on Solana mainnet: https://swap.fade.finance
-- Devnet demo: https://swap-devnet.fade.finance ("Know before you swap" runs there now, with
-  mainnet stand-in data, see below)
+- "Know before you swap" is live on mainnet and on the devnet demo
+  (https://swap-devnet.fade.finance, with mainnet stand-in data, see below)
 - Demo video: linked from the hackathon submission
 - Built for the CoinGecko x Superteam "Long Tail" hackathon (1 to 15 December 2026)
 
@@ -88,9 +88,9 @@ mint (`apps/web/src/market/standIn.ts`, checked by `scripts/check-bundle.mjs` at
 
 - Devnet demo: https://swap-devnet.fade.finance with mainnet stand-in data. Pick dSOL or USDC as
   the token to receive and the card shows wrapped SOL's or USDC's mainnet data.
-- Mainnet: https://swap.fade.finance, once the release that carries it is deployed there.
-  Until then mainnet shows the market rows, the picker's 24 h change and the price hint described
-  below.
+- Mainnet: https://swap.fade.finance. Pick a token to receive (for example BONK) and the card
+  shows its CoinGecko and on-chain data. On a phone it is the compact line under the Swap button;
+  on a desktop it sits beside the swap.
 - Locally: see [Know before you swap on localhost](#know-before-you-swap-on-localhost).
 
 Code: `apps/web/src/market/KnowCard.tsx` (the card), `apps/web/src/market/store.ts` (reads,
@@ -104,7 +104,6 @@ eligibility, the quote, the route, the transaction or the reward.
 
 Besides the "Know before you swap" card:
 
-- Below the swap, one row per token: USD price, 24 h change, market cap and a one-day sparkline.
 - In the token picker, each token's price and 24 h change.
 - **Price hint**: the quote's rate is compared with CoinGecko's prices for the two tokens. At a gap of
   3 % or more either way, the screen says "Price looks off vs market". It is advisory only and never
@@ -119,7 +118,7 @@ All on `https://pro-api.coingecko.com/api/v3` (Analyst plan), called from the Wo
 
 | Endpoint | Used for |
 | --- | --- |
-| `GET /simple/token_price/solana?contract_addresses=<mints>&vs_currencies=usd&precision=full&include_market_cap=true&include_24hr_change=true&include_last_updated_at=true` | Price, 24 h change and market cap of SPL tokens, by mint (market rows, picker, price hint, the card's aggregated price) |
+| `GET /simple/token_price/solana?contract_addresses=<mints>&vs_currencies=usd&precision=full&include_market_cap=true&include_24hr_change=true&include_last_updated_at=true` | Price, 24 h change and market cap of SPL tokens, by mint (picker, price hint, the card's aggregated price) |
 | `GET /simple/price?ids=solana&...` (same fields) | SOL and wrapped SOL |
 | `GET /coins/solana/contract/<mint>/market_chart?vs_currency=usd&days=1` | One-day sparkline of an SPL token |
 | `GET /coins/solana/market_chart?vs_currency=usd&days=1` | One-day sparkline of SOL |
@@ -137,7 +136,7 @@ answers. When `top_holders` fails, the distribution from `info` gives the top 10
 ```
 Browser (apps/web)
   ├─ swap engine ── quote, build ─────────────> Worker (apps/api) ──> Jupiter API
-  ├─ market panel, Know before you swap
+  ├─ Know before you swap, picker prices
   │     └─ /v1/market/* ──────────────────────> Worker (apps/api) ──> CoinGecko Pro API
   │                                                                   (incl. /onchain, GeckoTerminal)
   ├─ read, simulate, send ────────────────────> Solana RPC (through the Worker on mainnet)
@@ -190,7 +189,7 @@ pnpm --filter @swapback/web dev:devnet
 ## Know before you swap on localhost
 
 **Without a key.** The devnet dev server reads the devnet demo's Worker, which accepts
-`http://localhost:5173`. The card and the market rows show mainnet stand-in data for the devnet
+`http://localhost:5173`. The card shows mainnet stand-in data for the devnet
 tokens:
 
 ```sh

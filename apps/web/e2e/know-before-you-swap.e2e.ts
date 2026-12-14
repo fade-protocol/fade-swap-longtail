@@ -7,6 +7,9 @@
 // prefers-reduced-motion nothing of it moves. On a phone the swap's controls and its button come
 // first, on the first screen at 390x844, 375x667 and 360x740: the card sits under the button,
 // closed to its price line, and opens in place. The token's price shows once on the screen.
+// From 1280 px (1280x800, 1440x900) the swap column and the open card are one group centred in the
+// page, the card's top on the You pay card's, the token's name wrapped rather than cut short; the
+// Worker down, the card goes and the column does not move.
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
@@ -141,6 +144,82 @@ test('the Worker down: no card at all, the swap screen as before', async ({ page
   await open(page, 'down');
   await expect(page.getByRole('button', { name: /Receive dSOL/ })).toBeVisible();
   await expect(page.locator('.kbys')).toHaveCount(0);
+});
+
+/** The boxes of the desktop board, once the card's rise-in (a translate) has ended. */
+async function board(page: Page) {
+  await page.locator('.kbys').evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+  return page.evaluate(() => {
+    const box = (selector: string) => {
+      const el = document.querySelector(selector);
+      if (!el) return null;
+      const { left, right, top, bottom } = el.getBoundingClientRect();
+      return { left, right, top, bottom };
+    };
+    const name = document.querySelector('.kbys .kbys-token .kbys-name') as HTMLElement | null;
+    return {
+      page: document.documentElement.clientWidth,
+      header: box('.header')!,
+      hero: box('.hero')!,
+      pay: box('.card')!,
+      button: box('.main-button')!,
+      card: box('.kbys'),
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+      name: name && { ellipsis: getComputedStyle(name).textOverflow === 'ellipsis' && getComputedStyle(name).whiteSpace === 'nowrap', clipped: name.scrollWidth > name.clientWidth },
+    };
+  });
+}
+
+for (const [width, height] of [
+  [1280, 800],
+  [1440, 900],
+] as const) {
+  test(`desktop ${width}x${height}: the swap column and the card are one centred group, the card's top on the You pay card's`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'devnet', 'a desktop layout: the desktop project');
+    await page.setViewportSize({ width, height });
+    await open(page, { features: ['prices', 'chart', 'context'], state: 'on' });
+    await expect(page.getByRole('region', { name: 'Know before you swap' })).toHaveAttribute('data-state', 'ok');
+    const b = await board(page);
+    const card = b.card!;
+    // beside the column, not over it, the same gap whatever the width
+    expect(card.left).toBeGreaterThan(b.pay.right);
+    expect(Math.abs(card.top - b.pay.top)).toBeLessThanOrEqual(2);
+    // the hero title on the column's edge, and the whole group centred in the page and inside the header's width
+    expect(Math.abs(b.hero.left - b.pay.left)).toBeLessThanOrEqual(1);
+    expect(Math.abs((b.pay.left + card.right) / 2 - b.page / 2)).toBeLessThanOrEqual(4);
+    expect(b.pay.left).toBeGreaterThanOrEqual(b.header.left);
+    expect(card.right).toBeLessThanOrEqual(b.header.right);
+    expect(b.overflow).toBe(0);
+    // the token's name wraps, never cut short
+    expect(b.name).toEqual({ ellipsis: false, clipped: false });
+  });
+}
+
+test('desktop 1440x900, the Worker down: the card goes, the swap column does not move', async ({ page }, info) => {
+  test.skip(info.project.name !== 'devnet', 'a desktop layout: the desktop project');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // the "You pay" card's left edge at every frame from the first paint: the skeleton shows first
+  // (the Worker's answer is not known yet), then the card goes; the column stays where it was
+  await page.addInitScript(() => {
+    const lefts: number[] = [];
+    (window as unknown as { __lefts: number[] }).__lefts = lefts;
+    const frame = () => {
+      const pay = document.querySelector('.card');
+      if (pay) lefts.push(Math.round(pay.getBoundingClientRect().left));
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  });
+  await open(page, 'down');
+  await expect(page.getByRole('button', { name: /Receive dSOL/ })).toBeVisible();
+  await expect(page.locator('.kbys')).toHaveCount(0);
+  const lefts = await page.evaluate(() => (window as unknown as { __lefts: number[] }).__lefts);
+  expect(lefts.length).toBeGreaterThan(0);
+  expect(new Set(lefts).size).toBe(1);
+  await expect(page.locator('.kbys-gone')).toHaveCount(1);
+  const pay = (await page.locator('.card').first().boundingBox())!;
+  expect(pay.width).toBe(440);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0);
 });
 
 test('prefers-reduced-motion: the card does not move', async ({ page }) => {

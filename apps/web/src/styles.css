@@ -559,9 +559,30 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .kbys-shimmer-meta { width: 5em; height: 14px; }
 .kbys-shimmer-foot { width: 6em; height: 15px; }
 .kbys-attribution-slot { display: block; height: 27px; }
+/* a marker only (market/KnowCard.tsx): never a box */
+.app > .kbys-gone { display: none; }
 @media (min-width: 1280px) {
-  /* beside the swap column (440 px, centred): the card is the right aside of the desktop layout */
-  .app > .kbys { position: absolute; top: 66px; left: calc(50% + 252px); width: 340px; }
+  /* The desktop board (founder's review, 14 December 2026): the swap column (440 px) and the card beside
+     it are one group, centred in the page, the hero, the column and the footer on its left edge, the
+     card on its right edge. The card's top is the "You pay" card's top: the page's top padding, the
+     header (44 px), the hero (--hero-h, its one line held to that height) and the column's two 10 px
+     gaps (e2e/know-before-you-swap.e2e.ts checks it). Without a card (no market Worker) nothing here
+     applies: the column stays centred alone, unless a card has shown and gone (.kbys-gone, an empty
+     marker): then the column stays where it was rather than jump back to the centre. */
+  .app:has(> .kbys, > .kbys-gone) { --hero-h: 34px; --aside-w: 380px; --aside-gap: 40px; --board: calc(440px + var(--aside-gap) + var(--aside-w)); }
+  .app:has(> .kbys, > .kbys-gone) > .hero { flex: none; height: var(--hero-h); }
+  .app:has(> .kbys, > .kbys-gone) > .hero .hero-title { line-height: 28px; }
+  .app:has(> .kbys, > .kbys-gone) > :not(.header, .sheet-backdrop, .kbys, .kbys-gone) { align-self: flex-start; margin-left: calc(50% - var(--board) / 2); }
+  /* the footer runs under the whole group: Fade's links under the column, the legal links under the card */
+  .app:has(> .kbys, > .kbys-gone) > .site-footer { max-width: var(--board); }
+  /* at least as tall as the column's top part (the two token cards and the potential reward, 396 px
+     before an amount), so that its bottom does not stop a few pixels short of the reward box's */
+  .app > .kbys { position: absolute; top: calc(12px + env(safe-area-inset-top) + 44px + 10px + var(--hero-h) + 10px); right: calc(50% - var(--board) / 2); width: var(--aside-w); }
+  .app > .kbys:not(.kbys-off) { min-height: 396px; }
+  /* the token's name and the head's line wrap rather than end in an ellipsis: the aside has the height */
+  .app > .kbys .kbys-name, .app > .kbys .kbys-sub { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+  .app > .kbys .kbys-name { text-wrap: balance; }
+  .app > .kbys .kbys-sub { text-wrap: pretty; }
   .kbys-chevron { display: none; }
   .kbys-head { cursor: default; pointer-events: none; }
 }
