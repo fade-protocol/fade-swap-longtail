@@ -101,7 +101,7 @@ describe('the two routes and the entry in one v1 transaction, on M4’s recordin
   it('moves both routes’ input to T in one transfer when the input is a token', async () => {
     const { buyer, T } = await keys();
     const s = await noUsdcScenario('m4/bonk-sol-50-ma30', 'm4/bonk-usdc-0.5-ma16', buyer, T, { sweep: 1n });
-    expect(s.side.authority!.moveIn).toEqual({ from: await findAta(buyer, BONK), to: await findAta(T, BONK), amount: s.amountIn + s.conversionIn });
+    expect(s.side.authority!.moveIn).toEqual({ from: await findAta(buyer, BONK), to: await findAta(T, BONK), amount: s.amountIn + s.conversionIn, net: s.amountIn + s.conversionIn });
     expect(await verifyComposed(buyer, (await compose(s.input)).instructions, s.expected)).toEqual({ ok: true });
   });
 });

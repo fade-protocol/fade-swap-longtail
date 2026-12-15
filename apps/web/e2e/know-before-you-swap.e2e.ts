@@ -6,7 +6,9 @@
 // rejected it shows the address only, without attribution; with the Worker down, nothing. Under
 // prefers-reduced-motion nothing of it moves. On a phone the swap's controls and its button come
 // first, on the first screen at 390x844, 375x667 and 360x740: the card sits under the button,
-// closed to its price line, and opens in place. The token's price shows once on the screen.
+// open (founder, 15 December 2026, desktop below 1280 px too: 1024x768), and its chevron closes it
+// to its price line in place; the buyer's choice holds across a resize. The token's price shows
+// once on the screen, and nothing scrolls sideways from 320 to 1279 px.
 // From 1280 px (1280x800, 1440x900) the swap column and the open card are one group centred in the
 // page, the card's top on the You pay card's, the token's name wrapped rather than cut short; the
 // Worker down, the card goes and the column does not move.
@@ -80,36 +82,108 @@ for (const [width, height] of [
   [375, 667],
   [360, 740],
 ] as const) {
-  test(`phone ${width}x${height}: the amounts, the tokens and the swap button on the first screen, the card closed under it`, async ({ page }, info) => {
+  test(`phone ${width}x${height}: the amounts, the tokens and the swap button on the first screen, the card open under it`, async ({ page }, info) => {
     test.skip(info.project.name !== 'devnet-phone', 'a phone layout: the phone project');
     await page.setViewportSize({ width, height });
     await open(page, { features: ['prices', 'chart', 'context'], state: 'on' });
-    const card = page.getByRole('region', { name: 'Know before you swap' });
-    await expect(card).toHaveAttribute('data-state', 'ok');
-    expect(await page.evaluate(() => window.scrollY)).toBe(0);
-    for (const target of [page.locator('#pay-amount'), page.getByRole('button', { name: /^Pay with / }), page.getByRole('button', { name: /^Receive / }), page.locator('.main-button')])
-      await expect(target).toBeInViewport({ ratio: 1 });
-    // under the button, closed to one line: the price and its 24 h change, the stand-in named
-    const head = card.getByRole('button', { name: /Know before you swap/ });
-    await expect(head).toHaveAttribute('aria-expanded', 'false');
-    await expect(head).toContainText('Mainnet SOL · $64.87');
-    await expect(head).toContainText('-1.96% 24 h');
-    const below = await page.evaluate(() => document.querySelector('.kbys')!.getBoundingClientRect().top >= document.querySelector('.main-button')!.getBoundingClientRect().bottom);
-    expect(below).toBe(true);
-    await expect(card.getByRole('link', { name: 'Data by Coingecko API', exact: true })).toBeVisible();
-    // opens in place, the button where it was on the page
-    const buttonTop = () => page.evaluate(() => document.querySelector('.main-button')!.getBoundingClientRect().top + window.scrollY);
-    const before = await buttonTop();
-    await head.click();
-    await expect(head).toHaveAttribute('aria-expanded', 'true');
-    await expect(card.locator('.kbys-price')).toBeVisible();
-    await expect(page.getByText('$64.87').filter({ visible: true })).toHaveCount(1);
-    expect(await buttonTop()).toBe(before);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await underTheButton(page);
   });
 }
 
-test('phone 375x667, while the card loads: its line holds its place under the button, which does not move', async ({ page }, info) => {
+/**
+ * The card under the swap button: open from the first paint, below the button, CoinGecko credited;
+ * its chevron closes it to its price line and opens it again, the button never moving.
+ */
+async function underTheButton(page: Page) {
+  const card = page.getByRole('region', { name: 'Know before you swap' });
+  await expect(card).toHaveAttribute('data-state', 'ok');
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  for (const target of [page.locator('#pay-amount'), page.getByRole('button', { name: /^Pay with / }), page.getByRole('button', { name: /^Receive / }), page.locator('.main-button')])
+    await expect(target).toBeInViewport({ ratio: 1 });
+  // under the button, open: the price in the body, the line giving the summary instead
+  const head = card.getByRole('button', { name: /Know before you swap/ });
+  await expect(head).toHaveAttribute('aria-expanded', 'true');
+  await expect(card.locator('.kbys-price')).toBeVisible();
+  await expect(card.locator('.kbys-price')).toHaveText('$64.87');
+  await expect(card).toContainText('Top 10 holders');
+  await expect(page.getByText('$64.87').filter({ visible: true })).toHaveCount(1);
+  const below = await page.evaluate(() => document.querySelector('.kbys')!.getBoundingClientRect().top >= document.querySelector('.main-button')!.getBoundingClientRect().bottom);
+  expect(below).toBe(true);
+  await expect(card.getByRole('link', { name: 'Data by Coingecko API', exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  // closes in place to one line: the price and its 24 h change, the stand-in named; the button where it was
+  const buttonTop = () => page.evaluate(() => document.querySelector('.main-button')!.getBoundingClientRect().top + window.scrollY);
+  const before = await buttonTop();
+  await head.click();
+  await expect(head).toHaveAttribute('aria-expanded', 'false');
+  await expect(head).toContainText('Mainnet SOL · $64.87');
+  await expect(head).toContainText('-1.96% 24 h');
+  await expect(card.locator('.kbys-price')).toBeHidden();
+  await expect(page.getByText('$64.87').filter({ visible: true })).toHaveCount(1);
+  await expect(card.getByRole('link', { name: 'Data by Coingecko API', exact: true })).toBeVisible();
+  expect(await buttonTop()).toBe(before);
+  // and opens again
+  await head.click();
+  await expect(head).toHaveAttribute('aria-expanded', 'true');
+  await expect(card.locator('.kbys-price')).toBeVisible();
+  expect(await buttonTop()).toBe(before);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+}
+
+test('desktop 1024x768: the card under the swap button, open, its chevron closing it', async ({ page }, info) => {
+  test.skip(info.project.name !== 'devnet', 'a desktop layout: the desktop project');
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await open(page, { features: ['prices', 'chart', 'context'], state: 'on' });
+  await underTheButton(page);
+});
+
+test('desktop 1024x768, the buyer closes the card: it stays closed across the 1280 px aside and back, until a reload', async ({ page }, info) => {
+  test.skip(info.project.name !== 'devnet', 'a desktop layout: the desktop project');
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await open(page, { features: ['prices', 'chart', 'context'], state: 'on' });
+  const card = page.getByRole('region', { name: 'Know before you swap' });
+  await expect(card).toHaveAttribute('data-state', 'ok');
+  const head = card.getByRole('button', { name: /Know before you swap/ });
+  await expect(head).toHaveAttribute('aria-expanded', 'true');
+  await head.click();
+  await expect(head).toHaveAttribute('aria-expanded', 'false');
+  // the aside, always open, with nothing to toggle
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(card).toHaveClass(/kbys-aside/);
+  await expect(card.locator('.kbys-price')).toBeVisible();
+  await expect(card.getByRole('button', { name: /Know before you swap/ })).toHaveCount(0);
+  // back under the button: the buyer's choice, not the default
+  await page.setViewportSize({ width: 1100, height: 768 });
+  await expect(card).toHaveClass(/kbys-inline/);
+  await expect(head).toHaveAttribute('aria-expanded', 'false');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(head).toHaveAttribute('aria-expanded', 'false');
+  // a reload: open again
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.reload();
+  await expect(card).toHaveAttribute('data-state', 'ok');
+  await expect(card.getByRole('button', { name: /Know before you swap/ })).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('the card open under the swap button: nothing scrolls sideways from 320 to 1279 px', async ({ page }, info) => {
+  test.skip(info.project.name !== 'devnet', 'a width sweep: the desktop project');
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await open(page, { features: ['prices', 'chart', 'context'], state: 'on' });
+  const card = page.getByRole('region', { name: 'Know before you swap' });
+  await expect(card).toHaveAttribute('data-state', 'ok');
+  for (const width of [320, 340, 360, 375, 390, 414, 480, 600, 768, 900, 1024, 1180, 1279]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(card).toHaveClass(/kbys-inline/);
+    await expect(card.getByRole('button', { name: /Know before you swap/ })).toHaveAttribute('aria-expanded', 'true');
+    await expect(card.getByRole('link', { name: 'Data by Coingecko API', exact: true })).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow, `${width} px`).toBeLessThanOrEqual(0);
+    const box = (await card.boundingBox())!;
+    expect(box.x + box.width, `${width} px`).toBeLessThanOrEqual(width);
+  }
+});
+
+test('phone 375x667, while the card loads: open, its skeleton holds its place under the button, which does not move', async ({ page }, info) => {
   test.skip(info.project.name !== 'devnet-phone', 'a phone layout: the phone project');
   await page.setViewportSize({ width: 375, height: 667 });
   let release!: () => void;
@@ -117,6 +191,7 @@ test('phone 375x667, while the card loads: its line holds its place under the bu
   await open(page, { features: ['prices', 'chart', 'context'], state: 'on' }, held);
   const card = page.locator('.kbys');
   await expect(card).toHaveAttribute('data-state', 'loading');
+  await expect(card.getByRole('button', { name: /Know before you swap/ })).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('.main-button')).toBeInViewport({ ratio: 1 });
   const button = await page.locator('.main-button').boundingBox();
   release();

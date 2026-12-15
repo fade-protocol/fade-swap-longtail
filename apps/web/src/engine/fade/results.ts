@@ -2,12 +2,13 @@
 // checked bytes, watch them land with status reads (and send them again while they are not seen),
 // follow the entry's result through Fade's wallet history (docs/architecture.md §8), and rebuild the
 // history from it with the legs this browser recorded.
+import type { MintRefusal } from '../token2022';
 import { address, getBase64Decoder, type Base64EncodedWireTransaction, type Rpc, type Signature, type SolanaRpcApi } from '@solana/kit';
 import { findIntegratorPda } from '@swapback/fade';
 import { readJson, writeJson } from '../../storage';
 import { usdc, type EntryPlan } from '../entryPlan';
-import { oddsFor, pointsFor, shapeById, type ShapeId } from '../rewards';
-import type { HistoryEntry, HistoryFilter, HistoryOutcome, HistoryPage, SwapPhase, SwapResult } from '../types';
+import { oddsFor, shapeById, type ShapeId } from '../rewards';
+import type { EntryPoints, HistoryEntry, HistoryFilter, HistoryOutcome, HistoryPage, SwapPhase, SwapResult } from '../types';
 import type { SignedCode } from '../verify';
 import { endOf, fetchWallet, type EntryEnd, type WalletEntryRow } from './follow';
 import type { FadeNetwork } from './network';
@@ -64,8 +65,14 @@ export const CATCH_UP_EVERY_MS = 1_000;
  */
 export type NoticeKind = 'paused' | 'busy' | 'offline' | 'refused';
 
-/** Why a token cannot carry a Fade entry: the first rule it fails (engine/live/engine.ts `liveToken`). */
-export type Unsupported = 'token2022' | 'flagged' | 'unverified' | 'illiquid';
+/**
+ * Why a token cannot be swapped here: a technical impossibility only (founders, 15 December 2026,
+ * D18), for a Token-2022 mint the extension the policy refuses (engine/token2022.ts `mintPolicy`).
+ * A token flagged by Jupiter, not verified on it or with little liquidity is swapped, with its risks
+ * said (ui/tokenRisk.ts); before, each was refused. `token2022` is kept for a recorded or older
+ * answer: no rule gives it any more.
+ */
+export type Unsupported = 'token2022' | MintRefusal;
 
 /**
  * What the "Why?" sheet explains for a refusal (ui/WhySheet.tsx): a token the swap cannot carry
@@ -73,7 +80,7 @@ export type Unsupported = 'token2022' | 'flagged' | 'unverified' | 'illiquid';
  * wallet that cannot sign the two routes or any v1 transaction, or a vault with no room.
  */
 export type Why =
-  | { kind: 'unsupported'; symbol: string; side: 'pay' | 'receive'; reason: Unsupported | null; liquidityUsd: number | null }
+  | { kind: 'unsupported'; symbol: string; side: 'pay' | 'receive'; reason: Unsupported | null }
   | { kind: 'noRoute' }
   | { kind: 'priceUnchecked' }
   | { kind: 'noUsdcConversion' }
@@ -216,6 +223,8 @@ export const resultOf = (base: ResultBase, end: EntryEnd): SwapResult => ({
   rewarded: end.kind === 'rewarded',
   returned: end.kind === 'returned',
   rewardUsdc: end.kind === 'rewarded' ? usdc(end.reward) : 0,
+  // an entry with no result counts for nothing (Fade's points plan §3)
+  points: end.kind === 'returned' ? null : base.points,
 });
 
 /**
@@ -383,7 +392,12 @@ const shapeOfRow = (r: WalletEntryRow): ShapeId => {
   return m >= 100 ? 'full' : m >= 50 ? 'half' : m >= 25 ? 'quarter' : 'tenth';
 };
 
-export const historyOf = (r: WalletEntryRow, legs: Legs | undefined, explorer: (sig: string) => string): HistoryEntry => {
+export const historyOf = (
+  r: WalletEntryRow,
+  legs: Legs | undefined,
+  explorer: (sig: string) => string,
+  points: EntryPoints | null = null,
+): HistoryEntry => {
   const end = endOf(r);
   const outcome: HistoryOutcome = !end ? 'pending' : end.kind === 'rewarded' ? 'cameBack' : end.kind === 'returned' ? 'returned' : 'didNotComeBack';
   const shape = legs?.shape ?? shapeOfRow(r);
@@ -405,9 +419,22 @@ export const historyOf = (r: WalletEntryRow, legs: Legs | undefined, explorer: (
     outcome,
     rewardUsdc: end?.kind === 'rewarded' ? usdc(end.reward) : 0,
     proofUrl: explorer(end?.signature ?? r.openSig),
-    points: pointsFor(swapUsd, shapeById(shape)),
+    // Fade's index's, never computed here; an entry with no result counts for nothing
+    points: outcome === 'returned' ? null : points,
   };
 };
+
+/**
+ * Where a history's points come from: Fade's index (engine/points.ts), where points are shown. Its
+ * failure never fails the history: the points are then left out (null).
+ */
+export interface HistoryPoints {
+  entries(owner: string, signal?: AbortSignal): Promise<Map<string, EntryPoints | null>>;
+  total(owner: string, signal?: AbortSignal): Promise<string | null>;
+}
+
+/** The longest the history waits for Fade's index: past it, its reads are dropped and the points left out. */
+export const HISTORY_POINTS_MS = 4_000;
 
 /** The buyer's own integrator's entries from the wallet history, a page at a time. */
 export const historyPage = async (
@@ -416,10 +443,26 @@ export const historyPage = async (
   owner: string,
   cursor: number | null,
   filter: HistoryFilter,
+  points?: HistoryPoints,
 ): Promise<HistoryPage> => {
-  const view = await fetchWallet(net.apiUrl, owner);
+  // a timer, not AbortSignal.timeout: the page's own clock (a test's fake one) moves it. An index
+  // that hangs never holds the history: its reads stop at HISTORY_POINTS_MS, the points left out.
+  const deadline = new AbortController();
+  const timer = points ? setTimeout(() => deadline.abort(), HISTORY_POINTS_MS) : undefined;
+  const bounded = <T>(read: (signal: AbortSignal) => Promise<T>): Promise<T | null> =>
+    Promise.race([
+      read(deadline.signal).catch(() => null),
+      new Promise<null>((resolve) => deadline.signal.addEventListener('abort', () => resolve(null), { once: true })),
+    ]);
+  const [view, byEntry, total] = await Promise.all([
+    fetchWallet(net.apiUrl, owner),
+    points ? bounded((s) => points.entries(owner, s)) : null,
+    points ? bounded((s) => points.total(owner, s)) : null,
+  ]).finally(() => clearTimeout(timer));
   const [integrator] = await findIntegratorPda({ integratorAuthority: address(owner) }, { programAddress: net.program });
-  const all = view.entries.rows.filter((r) => r.integrator === integrator).map((r) => historyOf(r, legs[r.entry], net.explorer));
+  const all = view.entries.rows
+    .filter((r) => r.integrator === integrator)
+    .map((r) => historyOf(r, legs[r.entry], net.explorer, byEntry?.get(r.entry) ?? null));
   const shown = filter === 'rewarded' ? all.filter((e) => e.outcome === 'cameBack') : all;
   const start = cursor ?? 0;
   const end = start + HISTORY_PAGE;
@@ -429,7 +472,7 @@ export const historyPage = async (
       swaps: all.length,
       cameBackUsdc: all.reduce((s, e) => s + e.rewardUsdc, 0),
       swappedUsd: all.reduce((s, e) => s + e.swapUsd, 0),
-      points: all.reduce((s, e) => s + e.points, 0),
+      points: total,
     },
     next: end < shown.length ? end : null,
   };

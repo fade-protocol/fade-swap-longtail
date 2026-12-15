@@ -3,34 +3,39 @@
 // or a vault with no room. One sheet, the reason the engine gave (engine/fade/results.ts `Why`).
 import type { Unsupported, Why } from '../engine/fade/results';
 import { V1_WALLETS } from '../engine/states';
-import { LIQUIDITY_THRESHOLD_USD } from '../engine/jupiterTokens';
-import { fmt } from '../format';
 import { InfoSheet } from './Info';
 
 export const WHY_TITLE = 'Why can’t I swap this?';
-const MINIMUM = `${fmt(LIQUIDITY_THRESHOLD_USD, 0)} USD`;
 
-/** The reason in a few words, under a token the token sheet lists as not supported. */
+/** The reason in a few words, under a token the token sheet lists as not supported (a technical impossibility only, D18). */
 export const UNSUPPORTED_SHORT: Record<Unsupported, string> = {
-  token2022: 'Token-2022 isn’t supported yet',
-  flagged: 'Flagged as suspicious on Jupiter',
-  unverified: 'Not verified on Jupiter',
-  illiquid: `Under ${MINIMUM} of liquidity`,
+  token2022: 'A Token-2022 feature isn’t supported yet',
+  transferHook: 'Runs a transfer hook',
+  transferFee: 'Its transfer fee can’t be read right now',
+  nonTransferable: 'Can’t be transferred',
+  frozenByDefault: 'New accounts start frozen',
+  paused: 'Paused by its issuer',
+  unknownExtension: 'A Token-2022 feature isn’t supported yet',
 };
 
 /** The token's own line in the sheet. */
-export const unsupportedLine = (symbol: string, reason: Unsupported | null, liquidityUsd: number | null): string | null => {
+export const unsupportedLine = (symbol: string, reason: Unsupported | null): string | null => {
   switch (reason) {
     case 'token2022':
-      return `${symbol} uses the Token-2022 standard.`;
-    case 'flagged':
-      return `Jupiter flags ${symbol} as suspicious.`;
-    case 'unverified':
-      return `${symbol} isn’t verified on Jupiter.`;
-    case 'illiquid':
-      return liquidityUsd !== null && liquidityUsd > 0
-        ? `${symbol} has about ${fmt(liquidityUsd, 0)} USD of liquidity, under the ${MINIMUM} minimum.`
-        : `${symbol} has less than the ${MINIMUM} minimum of liquidity.`;
+    case 'unknownExtension':
+      return `${symbol} uses a Token-2022 feature Fade Swap doesn’t support yet.`;
+    case 'transferHook':
+      return `${symbol} runs its issuer’s own program on every transfer (a transfer hook).`;
+    case 'transferFee':
+      // the epoch that decides which of its two fee settings is in force could not be read (token2022.ts
+      // `mintPolicy`); a fee of any rate is otherwise allowed, with a warning above 5 % (D17)
+      return `Fade Swap couldn’t read which transfer fee ${symbol} charges right now, so it can’t price the swap. Try again in a moment.`;
+    case 'nonTransferable':
+      return `${symbol} can’t be transferred, so it can’t be swapped.`;
+    case 'frozenByDefault':
+      return `${symbol}’s issuer freezes every new account until it approves it.`;
+    case 'paused':
+      return `${symbol}’s issuer has paused its transfers.`;
     default:
       return null;
   }
@@ -50,15 +55,10 @@ export const WhySheet = ({ why, onClose }: { why: Why; onClose: () => void }) =>
     {why.kind === 'unsupported' && (
       <>
         <p className="sheet-note">
-          Every swap on Fade Swap carries a Fade reward entry, so each token you swap, other than USDC, must be:
+          Fade Swap lets you swap any token it can move. It can’t move a Token-2022 token that runs a transfer hook, can’t be
+          transferred, is paused, freezes new accounts or uses a feature it doesn’t support yet.
         </p>
-        <ul className="sheet-list">
-          <li>verified on Jupiter;</li>
-          <li>not flagged as suspicious;</li>
-          <li>backed by at least {MINIMUM} of liquidity;</li>
-          <li>a standard Solana token (Token-2022 isn’t supported yet).</li>
-        </ul>
-        {unsupportedLine(why.symbol, why.reason, why.liquidityUsd) && <p className="sheet-note strong">{unsupportedLine(why.symbol, why.reason, why.liquidityUsd)}</p>}
+        {unsupportedLine(why.symbol, why.reason) && <p className="sheet-note strong">{unsupportedLine(why.symbol, why.reason)}</p>}
         <p className="sheet-note">Nothing left your wallet.</p>
       </>
     )}

@@ -11,6 +11,9 @@
 //   wallet may set in its place after the check before signing (verify.ts `maxPriorityFee` at the
 //   compute ceiling, 0.0028 SOL): without it, a SOL MAX passes that check and the network refuses
 //   the swap once the wallet has raised its fee. Never less than SOL_RESERVE.
+// - paying a Token-2022 token with a transfer fee, the fee comes on top of the amount the swap spends
+//   (the move into the swap is grossed up, docs/architecture.md §5): MAX is what the balance pays
+//   for, its net (`netOf`, the fee taken at its rate, rounded up as the token program does).
 // The amount is then rounded down at the token's display decimals (2 for USDC), so the field reads
 // as the balance does and MAX stays at or under the most the wallet can pay.
 import { MAX_COMPUTE_UNITS, maxPriorityFee } from './verify';
@@ -42,11 +45,22 @@ export interface MaxInput {
   usdcHeld: number;
   /** The quote's "SOL needed" when paying SOL, if known. */
   solNeededSol?: number | null;
+  /** The pay token's transfer fee in force, basis points (0 or absent without one). */
+  payFeeBps?: number;
 }
+
+/** What `balance` pays for once a transfer fee of `bps` is taken from it, in base units (`netOf` without a cap: never more than it). */
+const netOfBalance = (balance: number, decimals: number, bps: number): number => {
+  const units = BigInt(Math.floor(balance * 10 ** decimals + 1e-7));
+  const fee = (units * BigInt(bps) + 9_999n) / 10_000n;
+  return Number(units - fee) / 10 ** decimals;
+};
 
 /** The amount MAX fills, in the pay token: 0 when nothing fits. */
 export const maxAmount = (o: MaxInput): number => {
-  const { pay, balance } = o;
+  const { pay } = o;
+  const bps = o.payFeeBps ?? 0;
+  const balance = bps > 0 && bps < 10_000 ? netOfBalance(o.balance, pay.decimals, bps) : o.balance;
   if (!(balance > 0)) return 0;
   let max: number;
   if (pay.mint === o.usdcMint) {

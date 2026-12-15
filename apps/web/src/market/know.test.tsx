@@ -188,7 +188,7 @@ describe('the card’s states', () => {
     expect(html).not.toContain('kbys-chevron');
   });
 
-  it('inline (under the swap button): closed to one line, the price and its 24 h change, the body inert, CoinGecko still credited', () => {
+  it('inline (under the swap button), closed by the buyer: one line, the price and its 24 h change, the body inert, CoinGecko still credited', () => {
     const html = render({ kind: 'ok', context, partial: false }, { open: false, layout: 'inline' });
     expect(html).toContain('kbys kbys-inline');
     expect(html).toContain('aria-expanded="false"');
@@ -210,6 +210,17 @@ describe('the card’s states', () => {
     expect(closed.match(/\$0\.00000199/g)).toHaveLength(2); // the line, and the inert body (hidden, for its opening)
     const bare = render({ kind: 'ok', context: { ...context, priceUsd: null, change24hPct: null }, partial: true }, { open: false, layout: 'inline' });
     expect(text(bare.match(/<button[\s\S]*?<\/button>/)![0])).toBe('Know before you swap Liquidity $1.3M · Top 10 hold 40%');
+  });
+
+  it('under the swap button (phones, desktop below 1280 px): the card opens expanded, its chevron can close it', async () => {
+    vi.stubEnv('VITE_FADE_NETWORK', 'devnet');
+    const { KnowBeforeYouSwap } = await import('./KnowCard');
+    // no matchMedia on the server: the inline layout, as under 1280 px
+    const html = renderToStaticMarkup(<KnowBeforeYouSwap token={bonk} quoteKey={null} />);
+    expect(html).toContain('kbys kbys-inline');
+    expect(html).toContain('aria-expanded="true"');
+    expect(html).toMatch(/class="kbys-body open"/);
+    expect(html).not.toMatch(/class="kbys-body[^"]*"[^>]*inert=""/);
   });
 
   it('inline, loading: the line holds its place with a shimmer, nothing else shows', () => {

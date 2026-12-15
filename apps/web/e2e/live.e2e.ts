@@ -469,7 +469,10 @@ test('the token picker lists the tokens the wallet holds first, by value, from o
   await expect(headings).toHaveText(['Your tokens', 'Popular']);
   const rows = sheet.locator('.token-list > .row');
   await expect(rows.nth(0)).toContainText('SOL');
-  await expect(rows.nth(0)).toContainText('≈ $1,410.00');
+  // on the right, the amount held over its value; the line under the name no longer repeats it
+  await expect(rows.nth(0).locator('.row-held .held')).toHaveText('10');
+  await expect(rows.nth(0).locator('.row-held .row-value')).toHaveText('$1,410.00');
+  await expect(rows.nth(0).locator('.row-sub')).not.toContainText('10.0');
   await expect(rows.nth(1)).toContainText('USDC');
   await expect(rows.nth(2)).toContainText('USDT');
   await expect.poll(() => world.count('getTokenAccountsByOwner')).toBe(1);

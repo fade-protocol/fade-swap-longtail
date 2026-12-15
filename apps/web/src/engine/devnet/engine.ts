@@ -4,11 +4,12 @@
 // polling the chain: one live read before signing, one simulation, one send, and at most two status
 // reads while the history stays silent (§8).
 import { address, createSolanaRpc, fetchEncodedAccounts, getBase64Decoder, type Base64EncodedWireTransaction } from '@solana/kit';
-import { pointsFor, shapeById } from '../rewards';
+import { shapeById } from '../rewards';
+import { ENTRY_PAGES, entryPointsFor, fetchEntryPoints, fetchOneEntryPoints, fetchWalletPoints } from '../points';
 import { planEntry, usdc } from '../entryPlan';
 import { verifySigned } from '../verify';
 import type { Balances, Quote, SwapEngine, SwapPhase, SwapResult, Token } from '../types';
-import { findAta, readQuoteState, tokenAmount, type QuoteState } from '../fade/state';
+import { findAta, limitsOf, readQuoteState, tokenAmount, type QuoteState } from '../fade/state';
 import { LIMITS_MOVED, PAUSED, SwapRefused, prepareRefusal, planMoved, followResult, historyPage, legsStore, sendChecked, signedRefusal, type Legs } from '../fade/results';
 import { CANNOT_ATTACH, NOT_ENOUGH_USDC, SENT_UNKNOWN, routeRefusal, signRefusal, simulationRefusal } from '../states';
 import { DEVNET } from './network';
@@ -201,7 +202,8 @@ export const createDevnetEngine = (): SwapEngine => ({
       shape: shape.id,
       odds: p.plan.odds,
       costUsdc: usdc(p.plan.cost),
-      points: pointsFor(usdc(p.plan.covered), shape),
+      // its protocol share as points, at the share the signed open resolves, pending until Fade's index counts it
+      points: entryPointsFor(p.plan.cost, limitsOf(p.state).protocolShareBps),
       proofUrl: DEVNET.explorer(signature),
     };
     return followResult(rpc, DEVNET, request.owner, p.entry, signature, base, onPhase, () => sendChecked(rpc, signed));
@@ -210,5 +212,11 @@ export const createDevnetEngine = (): SwapEngine => ({
   // no Fade Swap figures until the index serves swap entries (gap G3): nothing invented
   stats: async () => null,
 
-  history: (owner, cursor, filter) => historyPage(DEVNET, legs.read(owner), owner, cursor, filter),
+  history: (owner, cursor, filter) =>
+    historyPage(DEVNET, legs.read(owner), owner, cursor, filter, {
+      entries: (o, signal) => fetchEntryPoints(DEVNET.indexUrl, o, ENTRY_PAGES, signal),
+      total: (o, signal) => fetchWalletPoints(DEVNET.indexUrl, o, signal),
+    }),
+
+  entryPoints: (owner, entry) => fetchOneEntryPoints(DEVNET.indexUrl, owner, entry),
 });

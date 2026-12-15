@@ -44,14 +44,15 @@ describe('M4: recorded mainnet builds, composed and sized', () => {
       'ray-usdc-500-ma40': 'fits at 30',
       'usdc-jlp-50-ma40': 'fits at 30',
       'usdc-jup-50-ma40': 'fits at 30',
-      'usdc-pump-50-ma40': expect.stringMatching(/^refused: an account created under a token program other than SPL Token/),
       'usdc-usdt-10-ma40': 'fits at 30',
       'usdt-usdc-10-ma40': 'fits at 30',
       'usdt-usdc-50-ma40': 'fits at 30',
     });
     // the main pairs at every size: 8 tokens, both directions, 10 to 5,000 USD, and 1 USD for two
     expect(main.length).toBe(8 * 2 * 4 + 4 + 1);
-    expect(main.filter((r) => r.fits).length).toBe(main.length - 8);
+    // USDC to PUMP (Token-2022) fits since its mint is read on chain (14 December 2026): refused before, Token-2022 then never allowed
+    expect(main.filter((r) => r.fits).length).toBe(main.length - 7);
+    expect(at.get('usdc-pump-50-ma40')).toMatchObject({ fits: true, reason: null });
     // JLP to USDC at 5,000 USD goes through JupLend AMM, whose Liquidity layer and Oracle are listed
     expect(at.get('jlp-usdc-5000-ma40')).toMatchObject({ fits: true, venues: expect.arrayContaining(['JupLend AMM']) });
   });
@@ -67,6 +68,37 @@ describe('M4: recorded mainnet builds, composed and sized', () => {
     expect(high.length).toBe(16);
     expect(high.filter((r) => r.fits).length).toBe(9);
     expect(high.filter((r) => r.reason?.startsWith(ROUTE_TOO_LARGE_DETAIL)).length).toBe(6);
+  });
+});
+
+describe('M4: Token-2022 pairs (14 December 2026), composed with their mints read on chain', () => {
+  const T22_TABLE = new URL('./fixtures/m4t22/table.json', import.meta.url);
+  let rows: M4Row[] = [];
+
+  it('every recording measures as the committed table says', async () => {
+    rows = [];
+    for (const n of m4Names('m4t22')) rows.push(await measure(n, 'm4t22'));
+    if (process.env.M4_WRITE) writeFileSync(T22_TABLE, `${JSON.stringify(rows, null, 2)}\n`);
+    expect(rows).toEqual(JSON.parse(readFileSync(T22_TABLE, 'utf8')));
+  }, 120_000);
+
+  it('every allowed Token-2022 swap and its entry fit in one v1 transaction at maxAccounts 40: 36 to 60 accounts, at most 2,459 bytes; the transfer fee tokens included', () => {
+    expect(rows.length).toBe(15);
+    // OPENAI (1 %), SI (1 %) and MASK (3 %) carry a transfer fee: allowed since phase 2 (14 December
+    // 2026), their input grossed up and moved by TransferCheckedWithFee, T's accounts of them
+    // harvested before their closes (a few dozen bytes, no account more)
+    expect(rows.filter((r) => !r.fits).map((r) => [r.name, r.reason])).toEqual([]);
+    for (const r of rows.filter((x) => x.fits)) {
+      expect(r.final!.accounts, r.name).toBeLessThanOrEqual(FIT_ACCOUNTS);
+      expect(r.final!.bytes, r.name).toBeLessThanOrEqual(r.final!.byteLimit);
+      expect(r.final!.byteLimit, r.name).toBe(4096);
+    }
+    const fit = rows.filter((r) => r.fits);
+    expect(Math.min(...fit.map((r) => r.final!.accounts))).toBe(36);
+    expect(Math.max(...fit.map((r) => r.final!.accounts))).toBe(60);
+    expect(Math.max(...fit.map((r) => r.final!.bytes))).toBe(2459);
+    // the largest, at the edge of 60: the engine's retry at 30 is there for it
+    expect(rows.find((r) => r.final!.accounts === 60)?.name).toBe('usdc-pump-5000-ma40');
   });
 });
 

@@ -3,7 +3,9 @@ import { compact, fmt, money, oddsText, timeAgo } from '../format';
 import { engine } from '../engine';
 import { shapeById } from '../engine/rewards';
 import type { HistoryEntry, HistoryFilter, HistorySummary } from '../engine/types';
+import { noPoints, pointsText } from '../engine/points';
 import { SHOW_POINTS } from '../features';
+import { POINTS_PENDING, pointsPageUrl } from './ResultScreen';
 import { useShareCard } from './ShareCardSheet';
 
 interface Props {
@@ -33,8 +35,14 @@ const groupByDay = (entries: HistoryEntry[]) => {
   return groups;
 };
 
+/** The entry's points from Fade's index, pending until it counts them; nothing where it lists none. */
 const Points = ({ entry }: { entry: HistoryEntry }) =>
-  SHOW_POINTS && <span className="history-points">+{entry.points.toLocaleString('en-US')} points</span>;
+  SHOW_POINTS &&
+  !noPoints(entry.points) && (
+    <span className="history-points">
+      +{pointsText(entry.points!.value)} points{entry.points!.pending && <span className="history-points-state"> · {POINTS_PENDING}</span>}
+    </span>
+  );
 
 const Outcome = ({ entry }: { entry: HistoryEntry }) => {
   switch (entry.outcome) {
@@ -47,7 +55,7 @@ const Outcome = ({ entry }: { entry: HistoryEntry }) => {
       );
     case 'didNotComeBack':
       // without points, the plain result, as the result screen says it
-      return SHOW_POINTS ? <Points entry={entry} /> : <span className="history-outcome muted">No reward</span>;
+      return SHOW_POINTS && !noPoints(entry.points) ? <Points entry={entry} /> : <span className="history-outcome muted">No reward</span>;
     case 'pending':
       return <span className="history-outcome pending">Checking your reward chance…</span>;
     case 'returned':
@@ -82,7 +90,7 @@ const Row = ({ entry, onShare, sharing }: { entry: HistoryEntry; onShare: () => 
       <span className="history-side">
         <Outcome entry={entry} />
       </span>
-      {entry.outcome === 'cameBack' || (SHOW_POINTS && entry.outcome === 'didNotComeBack') ? (
+      {entry.outcome === 'cameBack' || (SHOW_POINTS && entry.outcome === 'didNotComeBack' && !noPoints(entry.points)) ? (
         <button className="history-share" onClick={onShare} disabled={sharing} aria-label="Share this swap">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M12 15V3M7.5 7.5 12 3l4.5 4.5" />
@@ -127,7 +135,7 @@ export const HistoryScreen = ({ owner, onBack, footer }: Props) => {
   }, [owner, filter]);
 
   const openCard = (e: HistoryEntry) =>
-    shareCard.open({ rewardUsdc: e.rewardUsdc, points: e.points, swapUsd: e.swapUsd, shape: e.shape, odds: e.odds, proofUrl: e.proofUrl, at: e.at }, e.id.slice(0, 8));
+    shareCard.open({ rewardUsdc: e.rewardUsdc, points: noPoints(e.points) ? null : e.points!.value, swapUsd: e.swapUsd, shape: e.shape, odds: e.odds, proofUrl: e.proofUrl, at: e.at }, e.id.slice(0, 8));
 
   return (
     <>
@@ -155,11 +163,11 @@ export const HistoryScreen = ({ owner, onBack, footer }: Props) => {
             <span className="stats-value won">{compact(summary.cameBackUsdc)} USDC</span>
             <span className="stats-label">rewarded</span>
           </span>
-          {SHOW_POINTS && (
-            <span>
-              <span className="stats-value points">{compact(summary.points)}</span>
+          {SHOW_POINTS && summary.points !== null && (
+            <a className="history-points-total" href={pointsPageUrl(owner)} target="_blank" rel="noopener noreferrer" aria-label={`${pointsText(summary.points)} points, open your points on Fade`}>
+              <span className="stats-value points">{Number(summary.points) >= 1000 ? compact(Number(summary.points)) : pointsText(summary.points)}</span>
               <span className="stats-label">points</span>
-            </span>
+            </a>
           )}
         </div>
       )}

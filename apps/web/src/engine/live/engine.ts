@@ -38,23 +38,24 @@ import { TOKEN_PROGRAM } from '@swapback/fade';
 import { signAsAuthority } from '../authority';
 import { loadedAccountsDataLimit } from '../compose';
 import { planEntry, usdc } from '../entryPlan';
-import { INITIAL_RECEIVE, LIQUIDITY_THRESHOLD_USD, PINNED_MINTS, SOL_MINT, toToken } from '../jupiterTokens';
-import { pointsFor, shapeById } from '../rewards';
+import { INITIAL_RECEIVE, PINNED_MINTS, SOL_MINT, toToken } from '../jupiterTokens';
+import { shapeById } from '../rewards';
 import type { Balances, HeldTokens, Quote, SwapEngine, SwapPhase, SwapResult, Token } from '../types';
 import type { Unsupported } from '../fade/results';
 import { MAX_COMPUTE_UNITS, MAX_MICRO_LAMPORTS, networkFeeOf, verifyWalletFirst, type BudgetFloors } from '../verify';
 import { MICRO_LAMPORTS, composeChecked, expectationsOf, freshReads, prepareOpen, startReads, type Prepared, type PrepareOptions } from '../fade/prepare';
 import { LIMITS_MOVED, PAUSED, SwapRefused, prepareRefusal, planMoved, followResult, historyPage, legsStore, sendChecked, signedRefusal } from '../fade/results';
 import { findAta, readOpenState, readQuoteState, tokenAmount, type QuoteState } from '../fade/state';
-import { TWO_ROUTE_TRIES, conversionFor, conversionProbe, probeReference, probeWithinReference, valueFromProbe } from '../conversion';
-import { AUTHORITY_FAILED, BUSY, CANNOT_ATTACH, NOT_ENOUGH_SOL, NOT_ENOUGH_SOL_TO_SWAP, NOT_ENOUGH_USDC, OFFLINE, PRICE_MOVED, PRICE_UNCHECKED, USDC_MOVED, QUOTE_GONE, ROUTE_UNCHECKED, SENT_UNKNOWN, SWAP_PAUSED, TOO_MANY_STEPS, WALLET_STEPS_FULL, WALLET_STEPS_FULL_AT_SIMPLEST, busyOrOffline, fadeRefusal, notEnoughSol, unsupportedRefusal, routeRefusal, signRefusal, walletVersionRefusal } from '../states';
+import { TWO_ROUTE_TRIES, conversionFor, conversionProbe, probeReference, probeWithinReference, referenceAmount, valueFromProbe } from '../conversion';
+import { AUTHORITY_FAILED, BUSY, CANNOT_ATTACH, TOKEN_FEE_CHANGED, tokenFeeTakesAll, tokenFeeTooHigh, NOT_ENOUGH_SOL, NOT_ENOUGH_SOL_TO_SWAP, NOT_ENOUGH_USDC, OFFLINE, PRICE_MOVED, PRICE_UNCHECKED, USDC_MOVED, QUOTE_GONE, ROUTE_UNCHECKED, SENT_UNKNOWN, SWAP_PAUSED, TOO_MANY_STEPS, WALLET_STEPS_FULL, WALLET_STEPS_FULL_AT_SIMPLEST, busyOrOffline, fadeRefusal, notEnoughSol, unsupportedRefusal, routeRefusal, signRefusal, walletVersionRefusal } from '../states';
 import { ApiError, INSTRUCTION_ACCOUNT_LIMIT, fetchBuild, isRouteTooLarge, fetchPrices, fetchQuote, fetchTokenSearch, fetchTopTokens, type ApiToken, type QuoteAnswer, type SwapAsk } from './api';
-import { JUPITER_PROGRAM, authoritySide, belowShownMinimum, intermediatesOf, readJupiterSwap, shownMinimumOf } from './jupiterCheck';
-import { preflight, solNeededAtQuote, type Preflight, type PreflightInput, type PreflightRpc } from './preflight';
+import { JUPITER_PROGRAM, authoritySide, belowShownMinimum, intermediatesOf, readJupiterSwap, shownMinimumOf, token2022OpenedFor } from './jupiterCheck';
+import { preflight, solNeededAtQuote, type Preflight, type PreflightInput, type PreflightRpc, type QuoteAccountSizes } from './preflight';
 import { RENT_SYSVAR, decodeRent } from './effects';
 import { sendFirst, sendRefusal, traceFull } from './send';
 import { INSTRUCTION_TRACE_LIMIT, overTrace, predictedTrace, signedTrace, walletAdded, walletSeenOf, writableCountOf, type WalletSeen } from './trace';
 import { WARM_REFRESH_MS, hiddenSince } from '../warm';
+import { CLOCK_SYSVAR, MAX_ROUTE_TRANSFER_FEE_BPS, TOKEN_2022_PROGRAM, TOKEN_ACCOUNT_SIZE, epochOfClock, feeOf, grossFor, grossTooLarge, hasPermanentDelegate, mintPolicy, scheduledFeeKey, netOf, parseMint, programOf, tokenAccountSize, tokenProgramsOf, transferFeeAt, transferFeeFixed, transferFeeNext, transferFeeSettings, uiMultiplier, type MintInfo, type MintRefusal, type TokenPrograms, type TransferFee } from '../token2022';
 import type { LiveNetwork } from './network';
 
 export const SLIPPAGE_BPS = 50;
@@ -126,11 +127,11 @@ export const HELD_DESCRIBED_MAX = 100;
 
 /**
  * A held token the picker may list unasked: verified on Jupiter and not flagged. An unverified one,
- * priced or not, is left out: its name and symbol are its minter's (an airdrop's "claim at
- * …", a fake "USDC"), its price may be one thin pool's, and it cannot be swapped here; a search
- * still finds it, as before.
+ * priced or not, is left out of that list: its name and symbol are its minter's (an airdrop's "claim
+ * at …", a fake "USDC") and its price may be one thin pool's. It is not refused (D18): a search
+ * finds it, and picking it opens its risks first (ui/RiskSheet.tsx).
  */
-export const heldShown = (t: Token): Token | null => (t.verified && t.unsupported !== 'flagged' ? t : null);
+export const heldShown = (t: Token): Token | null => (t.verified && !t.flagged ? t : null);
 
 /** Thrown when a call ran past its deadline: a network failure for the copy (engine/states.ts). */
 const timedOut = () => Object.assign(new Error('The RPC call took too long'), { name: 'TimeoutError' });
@@ -199,25 +200,91 @@ export const afterBusy = async <T>(call: () => Promise<T>, sleep: (ms: number) =
 };
 
 /**
- * Why a Worker token cannot carry an entry, the first rule it fails in this order, or null: plain
- * SPL Token (a Token-2022 mint can carry a transfer hook, so the verifier refuses it; a mint whose
- * program is not known is read the same way), not flagged, verified on Jupiter, liquid.
+ * Why a Worker token cannot be swapped here, or null: only a technical impossibility (founders, 15
+ * December 2026, D18), a Token-2022 mint whose extensions the policy refuses as the Worker read them
+ * (engine/token2022.ts `mintPolicy`: an active transfer hook, a fee whose setting in force cannot be
+ * told, non-transferable, frozen by default, paused, an unknown extension). A token flagged by
+ * Jupiter, not verified on it or with little liquidity is swapped, its risks said (ui/tokenRisk.ts);
+ * before, each was refused. A Token-2022 mint the Worker did not read, or one it lists under no
+ * program (null), is listed: the quote reads the mint on chain and refuses it there, and the swap
+ * reads it again before anything is built (`readsMint`). A token with no program field at all
+ * (undefined, never a Worker token) is not read: it is held to SPL Token, and a Token-2022 mint there
+ * fails closed at its slot with a route refusal, not the policy's reason.
  */
-export const unsupportedOf = (t: ApiToken): Unsupported | null => {
-  if (t.tokenProgram !== TOKEN_PROGRAM) return 'token2022';
-  if (t.isSus) return 'flagged';
-  if (!t.isVerified) return 'unverified';
-  if ((t.liquidity ?? 0) < LIQUIDITY_THRESHOLD_USD) return 'illiquid';
-  return null;
-};
+export const unsupportedOf = (t: ApiToken): Unsupported | null =>
+  t.tokenProgram !== TOKEN_PROGRAM && t.extensions?.refusal ? t.extensions.refusal : null;
 
-/** A Worker token as the app shows it: eligible only when Jupiter verifies it, it is liquid and it is plain SPL Token. */
+/**
+ * A Worker token as the app shows it: eligible unless a technical impossibility refuses it
+ * (`unsupportedOf`); Jupiter's flag and audit kept for the risks the screen says.
+ */
 export const liveToken = (t: ApiToken, usdcMint: string): Token | null => {
   const base = toToken({ id: t.id, symbol: t.symbol, name: t.name, decimals: t.decimals, usdPrice: t.usdPrice, liquidity: t.liquidity, isVerified: t.isVerified, tags: t.tags, icon: t.icon });
   if (!base) return null;
-  if (t.id === usdcMint) return { ...base, eligible: true, unsupported: null };
+  if (t.id === usdcMint) return { ...base, eligible: true, unsupported: null, tokenProgram: TOKEN_PROGRAM };
   const unsupported = unsupportedOf(t);
-  return { ...base, eligible: unsupported === null, unsupported };
+  const t22 = t.tokenProgram !== TOKEN_PROGRAM ? (t.extensions ?? null) : null;
+  return {
+    ...base,
+    eligible: unsupported === null,
+    unsupported,
+    flagged: t.isSus,
+    audit: t.audit ?? null,
+    tokenProgram: t.tokenProgram,
+    ...(t22 ? { extensions: t22, uiMultiplier: t22.uiMultiplier } : {}),
+  };
+};
+
+/** Whether the swap reads a token's mint on chain: Jupiter lists it under another program than SPL Token, or under none. */
+export const readsMint = (t: Pick<Token, 'tokenProgram'>): boolean => t.tokenProgram !== undefined && t.tokenProgram !== TOKEN_PROGRAM;
+
+/** A mint read on chain is kept this long for quotes; the swap always reads it again. */
+export const MINT_TTL_MS = 30_000;
+
+/** The mints read, and the epoch of the Clock read with them (null when the Clock could not be read). */
+export interface MintsRead {
+  mints: Map<Address, MintInfo | null>;
+  epoch: bigint | null;
+}
+
+/**
+ * The mints of `tokens` the swap reads on chain (`readsMint`), in one getMultipleAccounts with the
+ * Clock sysvar (its epoch decides which transfer fee is in force): each parsed (engine/token2022.ts),
+ * null when it is no mint of either token program.
+ */
+export const readMints = async (rpc: Parameters<typeof fetchEncodedAccounts>[0], mints: readonly Address[]): Promise<MintsRead> => {
+  const out = new Map<Address, MintInfo | null>();
+  if (!mints.length) return { mints: out, epoch: null };
+  const accounts = await fetchEncodedAccounts(rpc, [...mints, CLOCK_SYSVAR]);
+  for (const [i, a] of accounts.slice(0, mints.length).entries()) out.set(mints[i], a.exists ? parseMint(mints[i], a.programAddress, new Uint8Array(a.data)) : null);
+  const clock = accounts[mints.length];
+  return { mints: out, epoch: clock?.exists ? epochOfClock(new Uint8Array(clock.data)) : null };
+};
+
+/** Why a mint read on chain cannot be swapped at `epoch`: the policy's reason, or `unknownExtension` for an account that is no mint. */
+export const mintRefusalOf = (m: MintInfo | null, epoch: bigint | null): MintRefusal | null => (m ? mintPolicy(m, epoch) : 'unknownExtension');
+
+/** A mint's transfer fee in force at `epoch`, for a mint with the extension; null otherwise (or the epoch unknown). */
+export const feeInForce = (m: MintInfo | null | undefined, epoch: bigint | null): TransferFee | null =>
+  m && m.program === TOKEN_2022_PROGRAM && epoch !== null && transferFeeSettings(m) ? transferFeeAt(m, epoch) : null;
+
+/**
+ * A transfer fee as the swap compares it with the quote's: its rate and per-transfer cap; a rate of
+ * 0 (or no fee, or none readable) charges nothing whatever the cap, so they compare equal.
+ */
+export const feeKey = (f: TransferFee | null | undefined): string => (f && f.bps > 0 ? `${f.bps}/${f.max}` : 'none');
+
+/**
+ * The raw amount a quote asks: `amount` as computed from the amount typed, or, when what leaves the
+ * wallet for it (the amount grossed up by the token's transfer fee) passes the holding by float
+ * rounding alone (a scaled token's UI amount, MAX), the most the holding pays for (its net, at
+ * most 1 ppm off), never more than the wallet holds for that reason.
+ */
+export const heldRawOf = (held: bigint | undefined, amount: bigint, fee: TransferFee | null): bigint => {
+  if (held === undefined) return amount;
+  const out = fee ? grossFor(amount, fee) : amount;
+  if (out <= held || (out - held) * 1_000_000n > held) return amount;
+  return fee ? netOf(held, fee) : held;
 };
 
 const askKey = (a: SwapAsk) => `${a.inputMint}|${a.outputMint}|${a.amount}|${a.slippageBps}`;
@@ -277,7 +344,7 @@ export const prepareWithinLimits = async (
 /** The preflight's input for a prepared swap under its authority: T, its funding and its closes always carried. */
 export const authorityPreflightInput = (
   p: Extract<Prepared, { ok: true }>,
-  o: Pick<PreflightInput, 'program' | 'usdcMint' | 'leg' | 'inputMint' | 'outputMint' | 'intermediates' | 'amountIn' | 'minOut' | 'conversion'>,
+  o: Pick<PreflightInput, 'program' | 'usdcMint' | 'leg' | 'inputMint' | 'outputMint' | 'intermediates' | 'amountIn' | 'minOut' | 'conversion' | 'tokenPrograms'>,
 ): PreflightInput => {
   const a = p.expected.authority;
   if (!a) throw new Error('not a swap under an authority');
@@ -290,6 +357,8 @@ export const authorityPreflightInput = (
     authority: a.address,
     authorityFund: a.fundLamports,
     authorityCloses: a.closes,
+    // a Token-2022 input with a transfer fee: its fee into T leaves the buyer's source too
+    ...(a.moveIn?.fee ? { sourceFee: a.moveIn.fee } : {}),
   };
 };
 
@@ -450,16 +519,69 @@ export const createJupiterEngine = (net: LiveNetwork): SwapEngine => {
    * it reads (preflight.ts `solNeededAtQuote`), SOL rounded up to the thousandth; null when the
    * sysvar is not readable. The pre-sign check counts the exact amount on the transaction itself.
    */
-  const solNeededOf = (s: QuoteState): number | null => {
+  const solNeededOf = (s: QuoteState, sizes?: QuoteAccountSizes): number | null => {
     const r = rentOf(s);
     if (!r || s.crankLamports === undefined) return null;
-    const lamports = solNeededAtQuote({ rent: r, crankLamports: s.crankLamports, hasRecord: !!s.hasRecord, networkFeeLamports: BigInt(Math.round(NETWORK_FEE_SOL * 1e9)) });
+    const lamports = solNeededAtQuote({ rent: r, crankLamports: s.crankLamports, hasRecord: !!s.hasRecord, networkFeeLamports: BigInt(Math.round(NETWORK_FEE_SOL * 1e9)), ...(sizes ? { sizes } : {}) });
     return Number((lamports + 999_999n) / 1_000_000n) / 1000;
   };
   /** The minimum out of each quote shown, exact: the least the build may promise. */
   const shownMinOuts = new WeakMap<Quote, bigint>();
   /** No USDC side: the input the quote's conversion probe was for, exact. */
   const probes = new WeakMap<Quote, bigint>();
+  /**
+   * The transfer fees in force each quote shown was priced with, rate and cap (`feeKey`), and the
+   * scheduled rate it warned of (`scheduledFeeKey`): the swap refuses a change of any.
+   */
+  const feesShown = new WeakMap<Quote, { pay: string; receive: string }>();
+  /** The amount in of each quote shown, raw: the swap asks for exactly that (a scaled token's UI amount does not round-trip). */
+  const amountsIn = new WeakMap<Quote, bigint>();
+  /** Mints read on chain for quotes, by mint, with when (`MINT_TTL_MS`). */
+  const mintsRead = new Map<string, { at: number; info: MintInfo | null }>();
+  /** The epoch of the Clock last read with mints, and when. */
+  let epochRead: { at: number; epoch: bigint } | null = null;
+  /**
+   * The pair's mints the swap reads (`readsMint`), from the chain, with the epoch read beside them:
+   * `fresh` always reads (the swap), otherwise one read within MINT_TTL_MS answers (quotes), its
+   * epoch with it. Each one the policy refuses at that epoch is refused here, on the side it is on,
+   * with its reason.
+   */
+  const pairMints = async (sides: readonly [Token, 'pay' | 'receive'][], fresh: boolean): Promise<MintsRead> => {
+    const now = Date.now();
+    const wanted = [...new Set(sides.filter(([t]) => t.mint !== net.usdcMint && readsMint(t)).map(([t]) => t.mint))];
+    const kept = (m: string) => mintsRead.has(m) && now - mintsRead.get(m)!.at <= MINT_TTL_MS;
+    // the mints kept are kept with an epoch read with them: without one, they are read again
+    const stale = wanted.filter((m) => fresh || !kept(m) || !epochRead || now - epochRead.at > MINT_TTL_MS);
+    const read = await readMints(rpc, stale.map((m) => address(m)));
+    for (const [m, info] of read.mints) mintsRead.set(m, { at: now, info });
+    if (read.epoch !== null) epochRead = { at: now, epoch: read.epoch };
+    const epoch = read.mints.size ? read.epoch : (epochRead?.epoch ?? null);
+    const out = new Map<Address, MintInfo | null>(wanted.map((m) => [address(m), mintsRead.get(m)!.info]));
+    for (const [t, side] of sides) {
+      if (!out.has(address(t.mint))) continue;
+      const why = mintRefusalOf(out.get(address(t.mint))!, epoch);
+      if (why) throw unsupportedRefusal({ ...t, unsupported: why }, side);
+    }
+    return { mints: out, epoch };
+  };
+  /** A side's UI multiplier from its mint as read (1 for a legacy mint or one not read). */
+  const multiplierOf = (mints: ReadonlyMap<Address, MintInfo | null>, mint: string): number => {
+    const m = mints.get(address(mint));
+    return m && m.program === TOKEN_2022_PROGRAM ? uiMultiplier(m, Math.floor(Date.now() / 1000)) : 1;
+  };
+  /** The raw amount of each holding read by `balances`, by owner and mint. */
+  const heldRaw = new Map<string, bigint>();
+  /** The raw amount a quote asks for `owner`'s holding of `mint` (`heldRawOf`), its transfer fee counted. */
+  const heldRawFor = (owner: string | null, mint: string, amount: bigint, fee: TransferFee | null): bigint =>
+    heldRawOf(owner ? heldRaw.get(`${owner}|${mint}`) : undefined, amount, fee);
+  /** The sizes of the accounts a quote counts SOL for: the buyer's output account and T's two, each at its mint's size as read. */
+  const quoteAccountSizes = (mints: ReadonlyMap<Address, MintInfo | null>, payMint: string, receiveMint: string): QuoteAccountSizes => {
+    const size = (m: string) => {
+      const info = mints.get(address(m));
+      return info ? tokenAccountSize(info) : TOKEN_ACCOUNT_SIZE;
+    };
+    return { output: size(receiveMint), authorityIn: size(payMint), authorityOut: size(receiveMint) };
+  };
   /** Pairs whose swap was refused for its trace once signed, until when their next swaps start at the lowest `maxAccounts`. */
   const simpler = new Map<string, number>();
   /** What each buyer's wallet added to the last swap it signed (live/trace.ts `walletSeenOf`): the next prediction counts it. */
@@ -599,13 +721,42 @@ export const createJupiterEngine = (net: LiveNetwork): SwapEngine => {
     // associated accounts of the tokens served so far, those on screen first
     balances: async (owner, first = []) => {
       const buyer = address(owner);
-      const mints = [...new Set([...first.filter((m) => known.has(m)), ...known.keys()])].filter((m) => m !== SOL_MINT).slice(0, 99);
-      const atas = await Promise.all(mints.map((m) => findAta(buyer, address(m))));
-      const [lamports, ...accounts] = await fetchEncodedAccounts(rpc, [buyer, ...atas]);
+      // each under the program Jupiter lists the token under: a Token-2022 holding is that program's
+      // account, and its mint is read in the same call (its UI multiplier from the chain, the one the
+      // quote divides by, never the Worker's summary); at most 100 accounts in all
+      const isT22 = (m: string) => known.get(m)?.tokenProgram === TOKEN_2022_PROGRAM;
+      const mints: string[] = [];
+      // the buyer, and the Clock with any Token-2022 mint (its epoch: the transfer fee in force)
+      let room = 98;
+      for (const m of new Set([...first.filter((x) => known.has(x)), ...known.keys()])) {
+        if (m === SOL_MINT) continue;
+        const cost = isT22(m) ? 2 : 1;
+        if (cost > room) break;
+        room -= cost;
+        mints.push(m);
+      }
+      const programs = mints.map((m) => (isT22(m) ? TOKEN_2022_PROGRAM : TOKEN_PROGRAM));
+      const t22 = mints.filter(isT22);
+      const atas = await Promise.all(mints.map((m, i) => findAta(buyer, address(m), programs[i])));
+      const [lamports, ...rest] = await fetchEncodedAccounts(rpc, [buyer, ...atas, ...t22.map((m) => address(m)), ...(t22.length ? [CLOCK_SYSVAR] : [])]);
+      const accounts = rest.slice(0, atas.length);
+      const now = Date.now();
+      const k = new Map<string, number>();
+      const clock = t22.length ? rest[atas.length + t22.length] : null;
+      const epoch = clock?.exists ? epochOfClock(new Uint8Array(clock.data)) : null;
+      if (epoch !== null) epochRead = { at: now, epoch };
+      for (const [i, a] of rest.slice(atas.length, atas.length + t22.length).entries()) {
+        const info = a.exists ? parseMint(address(t22[i]), a.programAddress, new Uint8Array(a.data)) : null;
+        mintsRead.set(t22[i], { at: now, info });
+        k.set(t22[i], multiplierOf(new Map([[address(t22[i]), info]]), t22[i]));
+      }
       const out: Balances = { [SOL_MINT]: lamports.exists ? Number(lamports.lamports) / 1e9 : 0 };
       for (const [i, a] of accounts.entries()) {
-        const amount = a.exists && a.programAddress === TOKEN_PROGRAM ? tokenAmount(new Uint8Array(a.data)) : null;
-        out[mints[i]] = amount === null ? 0 : Number(amount) / 10 ** known.get(mints[i])!.decimals;
+        const amount = a.exists && a.programAddress === programs[i] ? tokenAmount(new Uint8Array(a.data)) : null;
+        const t = known.get(mints[i])!;
+        out[mints[i]] = amount === null ? 0 : (Number(amount) / 10 ** t.decimals) * (k.get(mints[i]) ?? 1);
+        if (amount === null) heldRaw.delete(`${owner}|${mints[i]}`);
+        else heldRaw.set(`${owner}|${mints[i]}`, amount);
       }
       return out;
     },
@@ -613,7 +764,8 @@ export const createJupiterEngine = (net: LiveNetwork): SwapEngine => {
     // read as the token picker opens (App), at most once per balances read: the buyer's SPL Token
     // accounts, their mint and amount only, each counted only when it is his associated account (the
     // one a swap pays from, as `balances` reads it); the tokens not served so far described by one
-    // Worker search of their mints. Token-2022 accounts are not read: no such token can carry an entry.
+    // Worker search of their mints. Token-2022 accounts are not read yet (the Worker's RPC pins
+    // getTokenAccountsByOwner to SPL Token): a held Token-2022 token is found by search, not listed first.
     heldTokens: async (owner): Promise<HeldTokens> => {
       const buyer = address(owner);
       const { value } = await rpc.getTokenAccountsByOwner(buyer, { programId: TOKEN_PROGRAM }, { encoding: 'base64', dataSlice: { offset: 0, length: 72 } }).send();
@@ -653,14 +805,32 @@ export const createJupiterEngine = (net: LiveNetwork): SwapEngine => {
     quote: async (pay, receive, inAmount, owner, options): Promise<Quote | null> => {
       const leg = legOf(pay, receive);
       for (const t of leg === 'usdcIn' ? [receive] : leg === 'usdcOut' ? [pay] : [pay, receive]) if (!t.eligible) throw unsupportedRefusal(t, t === pay ? 'pay' : 'receive');
-      const amount = units(inAmount, pay.decimals);
-      if (amount <= 0n) return null;
-      const ask: SwapAsk = { inputMint: address(pay.mint), outputMint: address(receive.mint), amount, slippageBps: SLIPPAGE_BPS, maxAccounts: MAX_ACCOUNTS_TRIES[0] };
+      if (units(inAmount, pay.decimals) <= 0n) return null;
       // the kill switch shows at once, whatever the RPC answers
       const paused = (a: QuoteAnswer): Extract<QuoteAnswer, { paused: false }> => {
         if (a.paused) throw new SwapRefused(SWAP_PAUSED, 'paused');
         return a;
       };
+      const askFor = (amount: bigint): SwapAsk => ({ inputMint: address(pay.mint), outputMint: address(receive.mint), amount, slippageBps: SLIPPAGE_BPS, maxAccounts: MAX_ACCOUNTS_TRIES[0] });
+      // a Token-2022 side's mint, from the chain (kept MINT_TTL_MS): refused here by the policy,
+      // and its UI multiplier for the amounts shown; nothing read for a legacy pair. A read that
+      // fails (the RPC busy, off or failing) waits for the Worker's answer to the same pair, at the
+      // multiplier the Worker served: the kill switch wins over it, as over the state read below
+      const { mints, epoch } = await pairMints([[pay, 'pay'], [receive, 'receive']], false).catch(async (e: unknown) => {
+        if (e instanceof SwapRefused && e.why?.kind === 'unsupported') throw e;
+        const raw = units(inAmount / (pay.uiMultiplier ?? 1), pay.decimals);
+        const a = raw > 0n ? await fetchQuote(net.swapApiUrl, askFor(raw)).catch(refusedFrom).then(paused).catch((x: unknown) => x) : null;
+        throw a instanceof SwapRefused && a.kind === 'paused' && a.userMessage === SWAP_PAUSED ? a : e;
+      });
+      const kIn = multiplierOf(mints, pay.mint);
+      const kOut = multiplierOf(mints, receive.mint);
+      // a side's transfer fee in force (a Token-2022 mint with the extension): what leaves the
+      // wallet is the amount grossed up, and what arrives is already net of it in Jupiter's quote
+      const payFee = feeInForce(mints.get(address(pay.mint)), epoch);
+      const receiveFee = feeInForce(mints.get(address(receive.mint)), epoch);
+      const amount = heldRawFor(owner ?? null, pay.mint, units(inAmount / kIn, pay.decimals), payFee);
+      if (amount <= 0n) return null;
+      const ask = askFor(amount);
       const answer = fetchQuote(net.swapApiUrl, ask).catch(refusedFrom).then(paused);
       // no USDC side: the conversion that would pay an entry of 1 % (the probe, D-4), which also
       // values the swap: the least USDC its 1.005 % of the input brings, scaled to the whole
@@ -675,28 +845,68 @@ export const createJupiterEngine = (net: LiveNetwork): SwapEngine => {
       keepToken(ask, a.signToken, a.signTokenStage, a.signTokenExpiresAt);
       if (probeAsk && c) keepToken(probeAsk, c.signToken, c.signTokenStage, c.signTokenExpiresAt);
       const q = a.quote;
-      const outAmount = Number(q.outAmount) / 10 ** receive.decimals;
+      const outAmount = (Number(q.outAmount) / 10 ** receive.decimals) * kOut;
       // the minimum shown: the quote's own less a tenth of a percent, the most a build asked seconds
       // later may fall under the quote's own (jupiterCheck.ts `MIN_OUT_TOLERANCE_BPS`)
       const minOut = shownMinimumOf(q.otherAmountThreshold);
+      // a received token whose own fee leaves nothing to receive (a rate near 100 %): the buyer would
+      // pay the entry for no output, so the quote is not offered
+      if (receiveFee && receiveFee.bps > 0 && minOut <= 0n) throw new SwapRefused(tokenFeeTakesAll(receive.symbol), 'refused', null, null, 'token-fee-takes-all');
       // the swap's value: the USDC paid in at face, or the least USDC it delivers (the minimum shown),
       // or (no USDC side) the least USDC the probe's share of the input brings, scaled to the whole
       const value = leg === 'usdcIn' ? amount : leg === 'usdcOut' ? minOut : valueFromProbe(c!.quote.otherAmountThreshold);
       // the probe is never executed when the buyer pays the entry from USDC he holds: its value is
       // held to an independent figure (the input at its USD price, or the main route's minimum out
       // at the output's), at most 5 % above it, or the quote is refused (finding 1, PR #28)
-      if (leg === 'none' && !probeWithinReference(value, probeReference(inAmount, pay.usdPrice, Number(q.otherAmountThreshold) / 10 ** receive.decimals, receive.usdPrice))) throw new SwapRefused(PRICE_UNCHECKED, 'refused', null, { kind: 'priceUnchecked' });
+      // a scaled side (UI multiplier k other than 1): whether Jupiter's USD price is per UI unit or
+      // per unscaled unit is not confirmed (no recording of such a mint yet), so the reference takes
+      // the smaller of the two amounts: the bound is never looser than 5 %, whichever it is
+      // a received token with a transfer fee: its minimum is net of the fee, so the reference takes
+      // it gross, and the 5 % bound measures the market, not the token's fee; grossed up exactly
+      // (`grossFor`, the per-transfer cap counted), never by the rate alone, which a high rate with a
+      // low cap would turn into a reference far above what the route delivers (review of PR #82)
+      const minOutGross = receiveFee ? grossFor(BigInt(q.otherAmountThreshold), receiveFee) : BigInt(q.otherAmountThreshold);
+      if (leg === 'none' && !probeWithinReference(value, probeReference(referenceAmount(inAmount, kIn), pay.usdPrice, referenceAmount((Number(minOutGross) / 10 ** receive.decimals) * kOut, kOut), receive.usdPrice))) throw new SwapRefused(PRICE_UNCHECKED, 'refused', null, { kind: 'priceUnchecked' });
+      // the fees shown: into the swap authority on top of the amount (the buyer's own, on top of a
+      // direct swap), and what the received token withheld before delivery (already deducted)
+      // a fee so high on so large an amount that no instruction can carry the move with its fee
+      // (the gross past u64), with the conversion's part on top (no USDC side, about 1 %)
+      if (payFee && payFee.bps > 0 && grossTooLarge(amount + amount / 50n, payFee)) throw new SwapRefused(tokenFeeTooHigh(pay.symbol), 'refused', null, null, 'token-fee-too-high');
+      const debit = payFee ? grossFor(amount, payFee) : amount;
+      const receivedGross = receiveFee ? grossFor(BigInt(q.outAmount), receiveFee) : 0n;
+      // the setting a side's issuer scheduled for a later epoch, when its rate differs (display only:
+      // the swap is priced and pinned at the fee in force)
+      // and whether no one can change the fee any more (no fee authority: the sheet says so)
+      const scheduled = (mint: string): { nextBps?: number; fixed?: true } => {
+        const m = mints.get(address(mint));
+        const next = m && epoch !== null ? transferFeeNext(m, epoch) : null;
+        const now = m && epoch !== null ? transferFeeAt(m, epoch) : null;
+        return { ...(next && now && next.bps !== now.bps ? { nextBps: next.bps } : {}), ...(m && transferFeeFixed(m) ? { fixed: true as const } : {}) };
+      };
+      // a side whose issuer can move or burn the token in any account (display only)
+      const delegated = (mint: string) => {
+        const m = mints.get(address(mint));
+        return !!m && m.program === TOKEN_2022_PROGRAM && hasPermanentDelegate(m);
+      };
+      const permanentDelegate = { pay: delegated(pay.mint), receive: delegated(receive.mint) };
+      const transferFee =
+        payFee || receiveFee
+          ? {
+              ...(payFee ? { pay: { bps: payFee.bps, max: payFee.max, maxAmount: (Number(payFee.max) / 10 ** pay.decimals) * kIn, amount: (Number(feeOf(debit, payFee)) / 10 ** pay.decimals) * kIn, ...scheduled(pay.mint) } } : {}),
+              ...(receiveFee ? { receive: { bps: receiveFee.bps, maxAmount: (Number(receiveFee.max) / 10 ** receive.decimals) * kOut, amount: (Number(receivedGross - BigInt(q.outAmount)) / 10 ** receive.decimals) * kOut, ...scheduled(receive.mint) } } : {}),
+            }
+          : null;
       const shown: Quote = {
         pay,
         receive,
         inAmount,
         outAmount,
         outUsd: leg === 'usdcOut' ? outAmount : receive.usdPrice !== null ? outAmount * receive.usdPrice : null,
-        minOut: Number(minOut) / 10 ** receive.decimals,
+        minOut: (Number(minOut) / 10 ** receive.decimals) * kOut,
         slippageBps: SLIPPAGE_BPS,
         priceImpactPct: q.priceImpactPct,
         networkFeeSol: NETWORK_FEE_SOL,
-        solNeededSol: solNeededOf(s),
+        solNeededSol: solNeededOf(s, quoteAccountSizes(mints, pay.mint, receive.mint)),
         usd: usdc(value),
         rate: outAmount / inAmount,
         route: [...new Set(q.labels)].slice(0, 3).join(' · ') || 'Jupiter',
@@ -704,10 +914,17 @@ export const createJupiterEngine = (net: LiveNetwork): SwapEngine => {
         limits: s.limits,
         refusal: s.closed ? PAUSED : null,
         conversion: c
-          ? { inAmount: Number(c.quote.inAmount) / 10 ** pay.decimals, priceImpactPct: c.quote.priceImpactPct, route: [...new Set(c.quote.labels)].slice(0, 3).join(' · ') || 'Jupiter' }
+          ? { inAmount: (Number(c.quote.inAmount) / 10 ** pay.decimals) * kIn, priceImpactPct: c.quote.priceImpactPct, route: [...new Set(c.quote.labels)].slice(0, 3).join(' · ') || 'Jupiter' }
           : null,
+        ...(transferFee ? { transferFee, debit: (Number(debit) / 10 ** pay.decimals) * kIn } : {}),
+        ...(permanentDelegate.pay || permanentDelegate.receive ? { permanentDelegate } : {}),
       };
       shownMinOuts.set(shown, minOut);
+      feesShown.set(shown, {
+        pay: `${feeKey(payFee)}|${scheduledFeeKey(mints.get(address(pay.mint)), epoch)}`,
+        receive: `${feeKey(receiveFee)}|${scheduledFeeKey(mints.get(address(receive.mint)), epoch)}`,
+      });
+      amountsIn.set(shown, amount);
       if (c) probes.set(shown, c.quote.inAmount);
       return shown;
     },
@@ -723,7 +940,7 @@ export const createJupiterEngine = (net: LiveNetwork): SwapEngine => {
       const leg = legOf(q.pay, q.receive);
       const inputMint = address(q.pay.mint);
       const outputMint = address(q.receive.mint);
-      const amountIn = units(q.inAmount, q.pay.decimals);
+      const amountIn = amountsIn.get(q) ?? units(q.inAmount, q.pay.decimals);
       // the least the screen promised: the minimum received it showed
       const shownMinOut = shownMinOuts.get(q);
       if (shownMinOut === undefined) throw new SwapRefused(QUOTE_GONE);
@@ -747,6 +964,10 @@ export const createJupiterEngine = (net: LiveNetwork): SwapEngine => {
       // a USDC side: the token now; no USDC side, once the entry's payment is known (a refusal there spends none)
       let mainToken: Promise<string> | null = leg === 'none' ? null : buildTokenFor(mainAsk, T);
       mainToken?.catch(() => undefined);
+      // a Token-2022 side's mint read again from the chain, whatever the quote read, sent now beside
+      // the build token and the USDC read (awaited below, before anything is built)
+      const pairRead = pairMints([[q.pay, 'pay'], [q.receive, 'receive']], true);
+      pairRead.catch(() => undefined);
       // no USDC side (D-4): the entry paid from the USDC he holds when it covers the cost (today's
       // shape, the entry first), otherwise by a conversion of part of the input into his own USDC
       // account, a second route in the same transaction, sized for the entry the screen shows
@@ -763,8 +984,26 @@ export const createJupiterEngine = (net: LiveNetwork): SwapEngine => {
           conversionIn = conversionFor(probeIn!, q.value, shown.cost);
         }
       }
-      // the output straight to the buyer's own account: his account of the output mint, or his wSOL account
-      const destination = await findAta(buyer, outputMint);
+      // a Token-2022 side's mint read again from the chain, whatever the quote read: refused by the
+      // policy now (a hook set, a fee raised, a pause since the quote), and the program each side's
+      // accounts are derived under, the verifier's and the preflight's too. A side the swap does
+      // not read is held to the legacy SPL Token program: a Token-2022 mint there is refused at its slot
+      const sidesRead = await pairRead;
+      const tokenPrograms = tokenProgramsOf([...sidesRead.mints.values()].filter((m): m is MintInfo => m !== null), sidesRead.epoch);
+      // a transfer fee changed since the quote shown (a new setting in force): its amounts are no
+      // longer what the screen shows, so the screen quotes again
+      // the rate and the per-transfer cap both: a new setting at the same rate but another cap
+      // changes the fee charged on the amount shown
+      // and a fee above 5 % scheduled since (or changed): the screen quotes again, so its warning shows
+      const shownFees = feesShown.get(q) ?? { pay: `${feeKey(null)}|none`, receive: `${feeKey(null)}|none` };
+      const feeNow = (mint: Address) => `${feeKey(tokenPrograms.get(mint)?.transferFee ?? null)}|${scheduledFeeKey(sidesRead.mints.get(mint), sidesRead.epoch)}`;
+      if (feeNow(inputMint) !== shownFees.pay || feeNow(outputMint) !== shownFees.receive) throw new SwapRefused(TOKEN_FEE_CHANGED, 'refused', null, null, 'token-fee-changed');
+      // the move into the swap with its fee past what an instruction carries: refused with its reason
+      const inFee = tokenPrograms.get(inputMint)?.transferFee ?? null;
+      if (inFee && inFee.bps > 0 && grossTooLarge(amountIn + (conversionIn ?? 0n), inFee)) throw new SwapRefused(tokenFeeTooHigh(q.pay.symbol), 'refused', null, null, 'token-fee-too-high');
+      // the output straight to the buyer's own account: his account of the output mint (under its
+      // program), or his wSOL account
+      const destination = await findAta(buyer, outputMint, programOf(tokenPrograms, outputMint));
       const buyerUsdc = await findAta(buyer, address(net.usdcMint));
       let prepared: Awaited<ReturnType<typeof prepareOpen>> | null = null;
       let microLamports = MICRO_LAMPORTS;
@@ -775,6 +1014,8 @@ export const createJupiterEngine = (net: LiveNetwork): SwapEngine => {
       let intermediates: Address[] = [];
       let conversionMinOut = 0n;
       let sideOptions: Parameters<typeof authoritySide>[1] | null = null;
+      /** The last build's token programs: the pair's, and those of the Token-2022 intermediates it opens for T. */
+      let attemptPrograms: TokenPrograms = tokenPrograms;
       let lastBuild: Parameters<typeof authoritySide>[0] | null = null;
       const attempt = async (maxAccounts: number) => {
         const ask: SwapAsk = { inputMint, outputMint, amount: amountIn, slippageBps: SLIPPAGE_BPS, maxAccounts };
@@ -808,6 +1049,23 @@ export const createJupiterEngine = (net: LiveNetwork): SwapEngine => {
         // Jupiter's unit price, capped well below the verifier's hard bound
         if (build.computeUnitPrice !== null) microLamports = build.computeUnitPrice < MAX_BUILD_MICRO_LAMPORTS ? build.computeUnitPrice : MAX_BUILD_MICRO_LAMPORTS;
         intermediates = [...new Set([...intermediatesOf(build, { inputMint, outputMint }), ...conversionIntermediates])];
+        // a route through a Token-2022 token (an intermediate, such as PYUSD between two others,
+        // whose account Jupiter opens for T under Token-2022): its mint read from the chain now and
+        // held to the same policy; allowed, added to this build's programs, so T's account of it is
+        // created, funded at its size and closed under Token-2022. One the chain does not confirm
+        // (an SPL mint, or none) stays SPL Token's, and the verifier refuses its account
+        const extra = token2022OpenedFor([build, ...(conversion ? [conversion.build] : [])], T).filter((m) => m !== inputMint && m !== outputMint && !tokenPrograms.has(m));
+        attemptPrograms = tokenPrograms;
+        if (extra.length) {
+          const read = await readMints(rpc, extra);
+          for (const info of read.mints.values()) {
+            // held to the route cap: the buyer never picked this token and the screen names neither it nor its fee
+            const why = info && info.program === TOKEN_2022_PROGRAM ? mintPolicy(info, read.epoch, MAX_ROUTE_TRANSFER_FEE_BPS) : null;
+            if (why) return { prepared: { ok: false, refusal: 'verifier', detail: `the route goes through a Token-2022 token the policy refuses (${why})` } as Prepared, final: undefined };
+          }
+          attemptPrograms = new Map([...tokenPrograms, ...tokenProgramsOf([...read.mints.values()].filter((m): m is MintInfo => m !== null), read.epoch, MAX_ROUTE_TRANSFER_FEE_BPS)]);
+        }
+        const routePrograms = attemptPrograms;
         const options: Parameters<typeof authoritySide>[1] = {
           rent: rentData(),
           leg,
@@ -820,6 +1078,7 @@ export const createJupiterEngine = (net: LiveNetwork): SwapEngine => {
           usdcMint: net.usdcMint,
           knownMints: [...known.keys()].map((m) => address(m)),
           ...(conversion ? { conversion } : {}),
+          ...(routePrograms.size ? { tokenPrograms: routePrograms } : {}),
         };
         sideOptions = options;
         lastBuild = build;
@@ -866,6 +1125,7 @@ export const createJupiterEngine = (net: LiveNetwork): SwapEngine => {
           amountIn,
           minOut: shownMinOut,
           ...(conversionIn !== null ? { conversion: { amountIn: conversionIn, minOut: conversionMinOut } } : {}),
+          ...(attemptPrograms.size ? { tokenPrograms: attemptPrograms } : {}),
         }, walletsSeen.get(request.owner) ?? null);
         // Fade's own refusal of the entry, from the simulation, in its words; nothing is signed
         if (!done.ok) throw new SwapRefused(swapRefusal(done));
@@ -938,7 +1198,8 @@ export const createJupiterEngine = (net: LiveNetwork): SwapEngine => {
         shape: shape.id,
         odds: p.plan.odds,
         costUsdc: usdc(p.plan.cost),
-        points: pointsFor(usdc(p.plan.covered), shape),
+        // no points on mainnet until Fade launches them there (src/features.ts)
+        points: null,
         proofUrl: net.explorer(signature),
       };
       // the same bytes, the wallet's blockhash in them, sent again while the swap is not seen landed

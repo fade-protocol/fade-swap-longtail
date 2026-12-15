@@ -16,6 +16,8 @@ import { HistoryScreen } from './ui/HistoryScreen';
 import { ResultScreen } from './ui/ResultScreen';
 import { DevnetSheet, HowItWorksSheet, SimSheet, WalletSheet } from './ui/Sheets';
 import { TokenSheet } from './ui/TokenSheet';
+import { RiskSheet } from './ui/RiskSheet';
+import { asksFirst, markRiskSeen, riskSeen, tokenRisks } from './ui/tokenRisk';
 import { SwapScreen, entryPaidBy, usableBalances } from './ui/SwapScreen';
 import { connectedIcon, keepBalances, lastBalances, useWallet } from './wallet/useWallet';
 import { SHOW_HISTORY } from './features';
@@ -45,6 +47,8 @@ export const App = () => {
   const owner = wallet.account?.address ?? null;
 
   const [sheet, setSheet] = useState<SheetName>(null);
+  // a token's risks (ui/RiskSheet.tsx, D18): asked before a pick takes effect, or opened again from the screen
+  const [risk, setRisk] = useState<{ token: Token; side: 'pay' | 'receive'; from: 'pick' | 'screen' } | null>(null);
   const [pay, setPay] = useState<Token>(INITIAL_PAY);
   const [receive, setReceive] = useState<Token>(INITIAL_RECEIVE);
   const [popular, setPopular] = useState<Token[] | null>(null);
@@ -450,7 +454,26 @@ export const App = () => {
     pickShape(shape);
   };
 
+  /**
+   * A token picked: one that carries a risk (ui/tokenRisk.ts `asksFirst`) and whose risks were not
+   * seen in this session opens its sheet first, the pick taking effect on "Continue"; any other pick
+   * at once. Nothing is refused (D18).
+   */
   const pickToken = (side: 'pay' | 'receive', token: Token) => {
+    const current = side === 'pay' ? pay : receive;
+    const other = side === 'pay' ? receive : pay;
+    // a token already on screen (picked again, or a flip) does not ask: that holds only while every
+    // way onto the screen is this pick, the network's USDC or the pinned SOL. A deep link or a pair
+    // restored from storage, if one is ever added, must go through this check too.
+    if (token.mint !== current.mint && token.mint !== other.mint && asksFirst(tokenRisks(token, NETWORK_USDC)) && !riskSeen(token.mint)) {
+      setSheet(null);
+      setRisk({ token, side, from: 'pick' });
+      return;
+    }
+    applyPick(side, token);
+  };
+
+  const applyPick = (side: 'pay' | 'receive', token: Token) => {
     tapped.current = true;
     const other = side === 'pay' ? receive : pay;
     if (token.mint === other.mint) {
@@ -483,6 +506,8 @@ export const App = () => {
       balance: usable?.[pay.mint] ?? 0,
       usdcHeld: usable?.[NETWORK_USDC] ?? 0,
       solNeededSol: quote?.pay.mint === SOL_MINT && quote.solNeededSol != null ? quote.solNeededSol : lastSolNeeded.current,
+      // a transfer fee comes on top of what the swap spends: the quote's in force, else the Worker's read
+      payFeeBps: quote?.pay.mint === pay.mint && quote.transferFee?.pay ? quote.transferFee.pay.bps : (pay.extensions?.transferFeeBps ?? 0),
     });
 
   // paying SOL, MAX tapped before this swap's quote kept the last SOL needed known (or the reserve):
@@ -596,6 +621,7 @@ export const App = () => {
           shape={submitted.shape}
           odds={submitted.odds}
           result={result}
+          owner={owner}
           onDone={() => {
             setResult(null);
             setSubmitted(null);
@@ -634,6 +660,7 @@ export const App = () => {
           onSwap={swap}
           onRetry={retryQuote}
           onUseUsdc={putUsdc}
+          onRisk={(side) => setRisk({ token: side === 'pay' ? pay : receive, side, from: 'screen' })}
         />
       )}
 
@@ -654,11 +681,30 @@ export const App = () => {
           popular={popular}
           popularError={popularError}
           selected={sheet === 'pay' ? pay.mint : receive.mint}
+          usdcMint={NETWORK_USDC}
           balances={pickerBalances}
           balancesUpdating={owner !== null && !balancesFresh}
           held={heldNow?.tokens}
           onPick={(t) => pickToken(sheet, t)}
           onClose={() => setSheet(null)}
+        />
+      )}
+      {risk && !sheet && (
+        <RiskSheet
+          key={risk.token.mint}
+          token={risk.token}
+          risks={tokenRisks(risk.token, NETWORK_USDC)}
+          priceImpactPct={risk.from === 'screen' && quote && (quote.pay.mint === risk.token.mint || quote.receive.mint === risk.token.mint) ? quote.priceImpactPct : null}
+          onContinue={() => {
+            markRiskSeen(risk.token.mint);
+            if (risk.from === 'pick') applyPick(risk.side, risk.token);
+            setRisk(null);
+          }}
+          onPickAnother={() => {
+            setRisk(null);
+            setSheet(risk.side);
+          }}
+          onClose={() => setRisk(null)}
         />
       )}
       {sheet === 'how' && (

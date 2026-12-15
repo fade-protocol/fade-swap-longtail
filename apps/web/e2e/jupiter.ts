@@ -7,7 +7,7 @@ import type { Page } from '@playwright/test';
 export const USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 export const SOL_MINT = 'So11111111111111111111111111111111111111112';
 
-export type FixtureToken = { id: string; symbol: string; name: string; decimals: number; usdPrice: number; liquidity: number; isVerified: boolean; tags: string[] };
+export type FixtureToken = { id: string; symbol: string; name: string; decimals: number; usdPrice: number; liquidity: number; isVerified: boolean; tags: string[]; audit?: Record<string, unknown>; holderCount?: number };
 
 /** The token table, in the order the top list returns it. */
 export const TOKENS: readonly FixtureToken[] = [

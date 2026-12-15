@@ -41,17 +41,21 @@ import { admissionCostCap, floorBps, priceCap, tableFor, type EntryLimits } from
 const ASSOCIATED_TOKEN_PROGRAM = 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL' as Address;
 const TOKEN_PROGRAM = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA' as Address;
 
-/** `owner`'s associated account of `mint` under the legacy SPL Token program (the only one Fade Swap uses). */
-export const findAta = async (owner: Address, mint: Address) => {
+/**
+ * `owner`'s associated account of `mint` under `tokenProgram`: the legacy SPL Token program unless
+ * the mint, read on chain, is Token-2022's (engine/token2022.ts). The program is one of the seeds, so
+ * a mint's account under the other program is another address.
+ */
+export const findAta = async (owner: Address, mint: Address, tokenProgram: Address = TOKEN_PROGRAM) => {
   const e = getAddressEncoder();
   const [ata] = await getProgramDerivedAddress({
     programAddress: ASSOCIATED_TOKEN_PROGRAM,
-    seeds: [e.encode(owner), e.encode(TOKEN_PROGRAM), e.encode(mint)],
+    seeds: [e.encode(owner), e.encode(tokenProgram), e.encode(mint)],
   });
   return ata;
 };
 
-/** A legacy SPL token account's amount (offset 64), or null when it does not exist. */
+/** A token account's amount (offset 64, legacy SPL Token and Token-2022 alike), or null when it does not exist. */
 export const tokenAmount = (data: Uint8Array | null): bigint | null =>
   data && data.length >= 72 ? new DataView(data.buffer, data.byteOffset).getBigUint64(64, true) : null;
 

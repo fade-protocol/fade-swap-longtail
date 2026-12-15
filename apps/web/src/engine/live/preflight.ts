@@ -26,6 +26,7 @@ import { networkFeeOf } from '../verify';
 import { RENT_SYSVAR, SYSTEM_PROGRAM as SYSTEM_PROGRAM_ADDRESS, checkEffects, decodeRent, isClosedInSimulation, rentExempt, statesOf, tokenAccountOf, type EffectsExpect, type Rent } from './effects';
 import { JUPITER_PROGRAM, TOKEN_2022, fundPerAccount, routeMints } from './jupiterCheck';
 import { innerCountOf } from './trace';
+import { TOKEN_2022_PROGRAM, programOf, type TokenPrograms } from '../token2022';
 import { AUTHORITY_ONLY_ROUTE_PROGRAMS, JUPITER_AMMS, RECORDED_ROUTE_PROGRAMS, ROUTE_PROGRAMS } from './jupiterPrograms';
 
 const SOL_MINT = address('So11111111111111111111111111111111111111112');
@@ -56,8 +57,14 @@ export const fadeAccountsOf = (ixs: readonly Instruction[], program: Address): A
   ];
 };
 
-/** SPL Token's account size: each associated account the buyer pays to open. */
+/** SPL Token's account size: each associated account the buyer pays to open, but a Token-2022 one (`accountSizeOf`). */
 const TOKEN_ACCOUNT_SIZE = 165;
+/** The most a Token-2022 associated account of a mint not read here may take: the size `fundPerAccount` caps at, in rent. */
+const TOKEN_2022_ACCOUNT_CEILING = 300;
+
+/** The size of the buyer's new associated account of `mint` under `program`: 165, or the Token-2022 size of a mint read on chain. */
+export const accountSizeOf = (programs: TokenPrograms | undefined, mint: Address | undefined, program: Address | undefined): number =>
+  program !== TOKEN_2022_PROGRAM ? TOKEN_ACCOUNT_SIZE : ((mint && programs?.get(mint)?.accountSize) ?? TOKEN_2022_ACCOUNT_CEILING);
 const SYSTEM_TRANSFER = 2;
 
 /**
@@ -74,6 +81,7 @@ export const lamportsUpFront = (
   exists: (a: Address) => boolean,
   rent: Rent,
   feeLamports: bigint,
+  programs?: TokenPrograms,
 ): bigint => {
   let total = feeLamports;
   const opened = new Set<Address>();
@@ -82,7 +90,7 @@ export const lamportsUpFront = (
     const d = i.data;
     if (i.programAddress === ASSOCIATED_TOKEN_PROGRAM && a[0]?.address === buyer && a[1] && !exists(a[1].address) && !opened.has(a[1].address)) {
       opened.add(a[1].address);
-      total += rentExempt(TOKEN_ACCOUNT_SIZE, rent);
+      total += rentExempt(accountSizeOf(programs, a[3]?.address, a[5]?.address), rent);
     } else if (i.programAddress === SYSTEM_PROGRAM_ADDRESS && a[0]?.address === buyer && d && d.length === 12 && d[0] === SYSTEM_TRANSFER && !d[1] && !d[2] && !d[3]) {
       total += new DataView(d.buffer, d.byteOffset, d.byteLength).getBigUint64(4, true);
     } else if (isOpenEntry(i, program)) {
@@ -98,15 +106,25 @@ export const lamportsUpFront = (
 export const QUOTE_AUTHORITY_ACCOUNTS = 2n;
 
 /**
+ * The sizes of the accounts a quote counts (a Token-2022 mint's accounts are larger than 165 bytes,
+ * engine/token2022.ts `tokenAccountSize`): the buyer's output account, T's input and output accounts.
+ */
+export interface QuoteAccountSizes {
+  output: number;
+  authorityIn: number;
+  authorityOut: number;
+}
+
+/**
  * The SOL a swap needs in the wallet, estimated when quoting (before any build): the buyer's output
  * account (counted as new), the swap authority's funding for two accounts (back in the same
  * transaction), the entry account and its reveal fee, his Fade record at his first entry, the
  * network fee and the wallet's own rent-exempt balance, rent from the sysvar read with the quote.
  * The amount the pre-sign check holds the wallet to is `lamportsUpFront`, on the transaction itself.
  */
-export const solNeededAtQuote = (o: { rent: Rent; crankLamports: bigint; hasRecord: boolean; networkFeeLamports: bigint }): bigint =>
-  rentExempt(TOKEN_ACCOUNT_SIZE, o.rent) +
-  fundPerAccount(o.rent) * QUOTE_AUTHORITY_ACCOUNTS +
+export const solNeededAtQuote = (o: { rent: Rent; crankLamports: bigint; hasRecord: boolean; networkFeeLamports: bigint; sizes?: QuoteAccountSizes }): bigint =>
+  rentExempt(o.sizes?.output ?? TOKEN_ACCOUNT_SIZE, o.rent) +
+  (o.sizes ? fundPerAccount(o.rent, o.sizes.authorityIn) + fundPerAccount(o.rent, o.sizes.authorityOut) : fundPerAccount(o.rent) * QUOTE_AUTHORITY_ACCOUNTS) +
   rentExempt(getEntrySize(), o.rent) +
   o.crankLamports +
   (o.hasRecord ? 0n : rentExempt(getIntegratorSize(), o.rent)) +
@@ -213,6 +231,10 @@ interface PreflightBase {
   cost: bigint;
   /** A no-USDC pair paid by conversion (D-4): what the conversion spends and the least USDC it delivers. */
   conversion?: { amountIn: bigint; minOut: bigint };
+  /** The swap's Token-2022 mints, read on chain: the buyer's accounts of them are derived under that program. */
+  tokenPrograms?: TokenPrograms;
+  /** A Token-2022 input's transfer fee into the swap authority, on top of the amount (`EffectsExpect.sourceFee`). */
+  sourceFee?: bigint;
 }
 
 /**
@@ -233,8 +255,8 @@ export const effectsExpect = async (o: PreflightInput): Promise<Omit<EffectsExpe
     buyer: o.buyer,
     buyerUsdc: o.buyerUsdc,
     wsol: await findAta(o.buyer, SOL_MINT),
-    source: await findAta(o.buyer, o.inputMint),
-    destination: await findAta(o.buyer, o.outputMint),
+    source: await findAta(o.buyer, o.inputMint, programOf(o.tokenPrograms, o.inputMint)),
+    destination: await findAta(o.buyer, o.outputMint, programOf(o.tokenPrograms, o.outputMint)),
     inputIsSol: o.inputMint === SOL_MINT,
     outputIsSol: o.outputMint === SOL_MINT,
     leg: o.leg,
@@ -242,8 +264,9 @@ export const effectsExpect = async (o: PreflightInput): Promise<Omit<EffectsExpe
     minOut: o.minOut,
     cost: o.cost,
     ...(o.conversion ? { conversion: o.conversion } : {}),
+    ...(o.sourceFee ? { sourceFee: o.sourceFee } : {}),
     maxFeeLamports: networkFeeOf(o.composed),
-    rentAccounts: new Set([...(await Promise.all(routeMints(o.inputMint, o.outputMint, o.usdcMint, o.intermediates).map((m) => findAta(o.buyer, m)))), ...fade]),
+    rentAccounts: new Set([...(await Promise.all(routeMints(o.inputMint, o.outputMint, o.usdcMint, o.intermediates).map((m) => findAta(o.buyer, m, programOf(o.tokenPrograms, m))))), ...fade]),
     fadeAccounts: new Set(fade),
     ammPrograms: new Set([...Object.keys(JUPITER_AMMS), ...RECORDED_ROUTE_PROGRAMS]),
   };
@@ -321,7 +344,7 @@ export const preflight = async (rpc: PreflightRpc, o: PreflightInput): Promise<P
       return a ? [{ address, owner: a.owner, space: Number(a.space), data: Uint8Array.from(atob(a.data[0]), (c) => c.charCodeAt(0)), writable: false }] : [];
     }),
   ];
-  const allowedAtas = new Set(await Promise.all(routeMints(o.inputMint, o.outputMint, o.usdcMint, o.intermediates).map((m) => findAta(o.buyer, m))));
+  const allowedAtas = new Set(await Promise.all(routeMints(o.inputMint, o.outputMint, o.usdcMint, o.intermediates).map((m) => findAta(o.buyer, m, programOf(o.tokenPrograms, m)))));
   const held = checkHeldState(o.buyer, seen, allowedAtas, new Set(fadeAccountsOf(o.composed.instructions, o.program)), !!o.authority);
   if (held) return { ok: false, reason: held };
   const before = statesOf(pre.map((a) => (a.exists ? { data: [b64.decode(a.data), 'base64'], owner: a.programAddress, lamports: a.lamports } : null)));
@@ -332,7 +355,7 @@ export const preflight = async (rpc: PreflightRpc, o: PreflightInput): Promise<P
   // the simulation's to refuse (engine/states.ts `solShortOf`). Unknown rent terms leave it all there.
   if (rent) {
     const existing = new Set(pre.filter((a) => a.exists).map((a) => a.address));
-    const upFront = lamportsUpFront(o.buyer, o.composed.instructions, o.program, (a) => existing.has(a), rent, networkFeeOf(o.composed));
+    const upFront = lamportsUpFront(o.buyer, o.composed.instructions, o.program, (a) => existing.has(a), rent, networkFeeOf(o.composed), o.tokenPrograms);
     const wallet = pre[writable.indexOf(o.buyer)];
     if ((wallet?.exists ? wallet.lamports : 0n) < upFront)
       return { ok: false, reason: 'the wallet holds too little SOL for the swap', solNeeded: upFront + rentExempt(0, rent), ...(o.inputMint === SOL_MINT ? { solIn: true } : {}) };
@@ -378,6 +401,8 @@ export const preflight = async (rpc: PreflightRpc, o: PreflightInput): Promise<P
       if (!tok || tok.owner !== o.authority) continue;
       if (!(o.authorityCloses ?? []).includes(a)) return { ok: false, reason: 'the swap leaves a token account of the swap authority behind' };
       if (tok.amount > 0n) return { ok: false, reason: UNSPENT };
+      // a fee withheld in it (a token with a transfer fee) fails its close: the harvest runs before
+      if (tok.withheld > 0n) return { ok: false, reason: 'the swap leaves a fee withheld in an account of the swap authority' };
       closed += after[i].lamports;
       after[i] = { exists: false, owner: null, lamports: 0n, data: new Uint8Array() };
     }

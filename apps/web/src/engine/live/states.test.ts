@@ -116,7 +116,7 @@ describe('a network or RPC outage', () => {
     try {
       vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))));
       const rpc = { getSignatureStatuses: () => ({ send: async () => Promise.reject(new TypeError('Failed to fetch')) }) } as unknown as Rpc<SolanaRpcApi>;
-      const base = { id: 'e', points: 0 } as unknown as ResultBase;
+      const base = { id: 'e', points: null } as unknown as ResultBase;
       const done = followResult(rpc, { apiUrl: 'https://api.example.invalid' }, 'o', 'e', 's', base, () => {}).catch((e: unknown) => e);
       await vi.runAllTimersAsync();
       // never seen: the buyer checks his wallet, never told it failed nor that it went through

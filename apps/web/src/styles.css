@@ -10,6 +10,7 @@
   --accent-text: #a996ff;
   --positive: #6fe3b4;
   --warning: #ffbf5e;
+  --danger: #ff8a7a;
   --line: rgba(240, 238, 232, 0.16);
   --line-soft: rgba(240, 238, 232, 0.08);
   --accent-line: rgba(124, 92, 255, 0.45);
@@ -153,6 +154,23 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .notice-text { flex: 1 1 auto; min-width: 0; }
 .notice-why { flex: none; font-size: 13px; color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(169, 150, 255, 0.4); }
 .error-line .notice-row { justify-content: center; font-size: 13px; }
+/* a token's own feature, in one line that opens its sheet (ui/TokenFacts.tsx): amber for a fee above 5 %, quiet for the issuer's control */
+.fact-row { width: 100%; display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 10px; text-align: left; font-size: 13px; line-height: 1.35; cursor: pointer; }
+.fact-row.high { color: var(--warning); background: rgba(255, 191, 94, 0.1); border: 1px solid rgba(255, 191, 94, 0.45); }
+/* the received token's issuer control, in its card beside the USD value: no height added; the hit area reaches 8 px past the text */
+.card-sub-split { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.issuer-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); background: none; border: 0; padding: 8px; margin: -8px; cursor: pointer; white-space: nowrap; }
+.issuer-tag:hover { color: var(--text); }
+.pay-debit { color: var(--warning); }
+.fact-row .fact-icon { flex: none; }
+.fact-text { flex: 1 1 auto; min-width: 0; }
+.fact-block { margin: 8px 0 4px; }
+.fact-figures { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 6px; font-size: 13px; }
+.fact-figures > div { display: flex; justify-content: space-between; gap: 12px; }
+.fact-figures > div > span:first-child { color: var(--muted); }
+.fact-figures > div > span:last-child { font-family: var(--mono); text-align: right; }
+.row-sub .row-fee.warn { color: var(--warning); }
+.row-sub .row-issuer { color: var(--muted); }
 .error-line .notice-text { flex: 0 1 auto; }
 /* the reward while prices load: its shape, no text */
 .skeleton { align-items: center; }
@@ -282,6 +300,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .result-reward > div, .result-points > div, .result-pending > div { overflow: hidden; }
 .result-reward > div { font-family: var(--mono); font-size: 28px; color: var(--positive); overflow-wrap: anywhere; }
 .result-points span { display: inline-block; font-family: var(--mono); font-size: 17px; color: var(--accent-text); padding-bottom: 2px; }
+.result-points-state { font-size: 13px; color: var(--muted); }
 .result-pending > div { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 14px; color: var(--muted); }
 .result-pending-line { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .result-wait { font-size: 13px; max-width: 30ch; }
@@ -374,10 +393,28 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 /* The token picker's sections once a wallet is connected: its tokens first, then the popular ones */
 .list-heading { margin: 8px 2px 0; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
 .list-heading:first-child { margin-top: 0; }
-.row-value { flex: none; font-size: 13px; font-family: var(--mono); color: var(--text); }
-.row-value.updating { opacity: 0.55; }
+/* A held token's right column: the amount held, its value below; a set width so a balance read changes no row's layout */
+.row-held { flex: none; min-width: 72px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-family: var(--mono); text-align: right; }
+.row-held .held { font-size: 13px; color: var(--text); }
+.row-held .row-value { font-size: 12px; color: var(--muted); }
+.row-held .row-tag { font-family: var(--sans); }
+.row-held.updating { opacity: 0.55; }
 .row-more { min-height: 44px; border: none; border-radius: 12px; background: transparent; color: var(--accent-text); font-size: 13px; font-weight: 600; }
 .sheet.tall { height: min(80dvh, 640px); }
+/* From 640 px a sheet is a dialog in the middle of the screen, not a bottom sheet: anchored to the
+   bottom, the token picker's top sat a third of the way down a desktop window, the space above it empty
+   and its square bottom edge against the window's. Whole inside the window (24 px from each edge),
+   its list scrolling inside; it fades and grows in rather than slide up. Under 640 px (a phone, the
+   Android shell) nothing changes. */
+@keyframes sheet-pop { from { opacity: 0; scale: 0.96; } }
+@media (min-width: 640px) {
+  .sheet-backdrop { justify-content: center; padding: 24px; }
+  .sheet { border-radius: 20px; padding-bottom: 24px; max-height: min(720px, calc(100dvh - 48px)); }
+  .sheet.tall { height: min(720px, calc(100dvh - 48px)); }
+}
+@media (min-width: 640px) and (prefers-reduced-motion: no-preference) {
+  .sheet { animation: sheet-pop 200ms cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+}
 .odds-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 4px 0; }
 .odds-table th { text-align: left; font-weight: 500; color: var(--muted); padding: 6px 4px; border-bottom: 1px solid var(--line-soft); }
 .odds-table td { padding: 8px 4px; border-bottom: 1px solid var(--line-soft); }
@@ -440,8 +477,11 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 @media (hover: hover) { .back-button:hover { color: var(--text); } }
 .history-title { margin: 0; font-family: var(--display); font-size: 22px; font-weight: 700; }
 .history-summary { flex: none; display: flex; justify-content: space-between; gap: 12px; background: var(--surface); border-radius: 12px; padding: 10px 14px; }
-.history-summary > span:nth-child(2), .history-summary > span:nth-child(3) { align-items: center; text-align: center; }
-.history-summary > span:last-child { align-items: flex-end; text-align: right; }
+.history-summary > :nth-child(2), .history-summary > :nth-child(3) { align-items: center; text-align: center; }
+.history-summary > :last-child { align-items: flex-end; text-align: right; }
+.history-summary > a.history-points-total { display: flex; flex-direction: column; min-width: 0; text-decoration: none; color: inherit; }
+.history-points-state { color: var(--muted); }
+.result-points-state, .history-points-state { font-family: inherit; }
 .history-summary .stats-value.won { color: var(--positive); }
 .history-summary .stats-value.points { color: var(--accent-text); }
 .history-filter { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 3px; background: var(--surface); border-radius: 12px; }
@@ -494,7 +534,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .row-price { font-size: 13px; color: var(--text); }
 .row-market .market-change { font-size: 11px; }
 
-/* "Know before you swap" (market/KnowCard.tsx): under the swap button, closed to one line; beside the swap, open, from 1280 px */
+/* "Know before you swap" (market/KnowCard.tsx): under the swap button, open by default, closing to one line; beside the swap, open, from 1280 px */
 .kbys { --ease-out: cubic-bezier(0.2, 0.8, 0.3, 1); display: flex; flex-direction: column; background: var(--surface); border-radius: 14px; overflow: hidden; }
 .kbys-head, .kbys-head-static { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 14px; width: 100%; border: none; background: transparent; text-align: left; font: inherit; color: var(--text); }
 .kbys-head-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -677,4 +717,42 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 @media (max-width: 339px) {
   /* the devnet row with a wallet at 320 px, in Poppins */
   .sim-chip + .wallet-menu .pill-outline { padding: 0 8px; }
+}
+
+/* A token's risks (ui/RiskSheet.tsx, ui/tokenRisk.ts, D18): a small tag in the picker and on the swap
+   screen, and a short sheet when a token that carries one is picked. Amber, red when Jupiter flags it. */
+.row-tag.risk-tag.warn { color: var(--warning); }
+.row-tag.risk-tag.high { color: var(--danger); }
+.card-tags { display: inline-flex; align-items: center; gap: 14px; }
+/* a 44 px tap target whose negative margin keeps the card's height */
+.risk-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; font-size: 12px; font-weight: 600; background: none; border: 0; padding: 0 8px; margin: -14px -8px; cursor: pointer; white-space: nowrap; color: var(--warning); }
+.risk-chip-mint { font-family: var(--mono); font-weight: 400; font-size: 11px; }
+.row-mint.warn { color: var(--warning); }
+.risk-chip.high { color: var(--danger); }
+.risk-chip:hover { filter: brightness(1.15); }
+.risk-token { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 12px; background: var(--surface-2); }
+.risk-token-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.risk-token-name { font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.risk-token-sub { font-weight: 400; font-size: 13px; color: var(--muted); }
+.risk-address { font-family: var(--mono); font-size: 11px; color: var(--muted); overflow-wrap: anywhere; user-select: all; }
+.risk-copy { flex: none; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: transparent; font-size: 12px; color: var(--text); }
+.risk-copy:hover { border-color: rgba(240, 238, 232, 0.32); }
+.risk-list { list-style: none; margin: 6px 0 2px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.risk-line { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.risk-line strong { font-weight: 600; }
+.risk-line .risk-icon { flex: none; margin-top: 1px; }
+.risk-line.warn .risk-icon, .risk-line.warn strong { color: var(--warning); }
+.risk-line.high .risk-icon, .risk-line.high strong { color: var(--danger); }
+.risk-line.info .risk-icon, .risk-line.info strong { color: var(--text); }
+.risk-sheet.high .risk-token { box-shadow: inset 0 0 0 1px rgba(255, 138, 122, 0.45); }
+.risk-data { margin: 2px 0 0; padding-top: 8px; border-top: 1px solid var(--line-soft); }
+.risk-data .warn { color: var(--warning); }
+/* the two actions stay in view when a short phone makes the sheet scroll (80dvh cap) */
+.risk-actions { margin-top: 6px; position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom)); margin-bottom: calc(-24px - env(safe-area-inset-bottom)); padding: 10px 0 calc(24px + env(safe-area-inset-bottom)); background: var(--surface); z-index: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .risk-line { animation: kbys-tile-in 260ms cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+  .risk-line:nth-child(2) { animation-delay: 50ms; }
+  .risk-line:nth-child(3) { animation-delay: 100ms; }
+  .risk-line:nth-child(4) { animation-delay: 150ms; }
+  .risk-line:nth-child(5) { animation-delay: 200ms; }
 }

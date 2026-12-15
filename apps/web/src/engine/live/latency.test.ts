@@ -29,7 +29,7 @@ const API = 'https://api.example.invalid';
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
 const view = (rows: unknown[]) => ({ owner: 'o', integrator: 'i', usdcAccount: 'u', syncing: false, through: 1, entries: { rows, totals: { entries: rows.length } } });
 const row = (end: unknown) => ({ entry: 'e', integrator: 'i', recipient: 'r', price: '1000000', maxReward: '10000000', openedAt: 1, openSig: 's', end });
-const base = { id: 'e', points: 0 } as unknown as ResultBase;
+const base = { id: 'e', points: null } as unknown as ResultBase;
 const settled = view([row({ kind: 'settled', reward: '0', at: 2, signature: 'r' })]);
 
 /** A status answer per read, by its order (0 the first); null: not seen. */

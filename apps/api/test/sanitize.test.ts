@@ -16,6 +16,23 @@ describe('recorded answers', () => {
     expect(Object.keys(usdc)).not.toContain('twitter');
   });
 
+  it('pass Jupiter’s audit for display only: an authority flag Jupiter leaves out is false, a token with no audit unknown', () => {
+    const t = clean.tokens(fixtures.tokensSearch.body);
+    // Jupiter sets the two flags only when true: its USDC (both authorities kept by Circle) carries neither
+    expect(t.find((x) => x.id === USDC)).toMatchObject({ mintAuthorityDisabled: false, freezeAuthorityDisabled: false, holderCount: expect.any(Number) });
+    expect(t.find((x) => x.id === USDC)!.topHoldersPct).toBeCloseTo(24.1, 1);
+    expect(t.find((x) => x.id === SOL)).toMatchObject({ mintAuthorityDisabled: true, freezeAuthorityDisabled: true });
+    const [bare] = clean.tokens([{ id: USDC, symbol: 'X', decimals: 6, holderCount: -3, audit: { topHoldersPercentage: 140 } }]);
+    expect(bare).toMatchObject({ mintAuthorityDisabled: false, freezeAuthorityDisabled: false, topHoldersPct: null, holderCount: null });
+    // an audit that says nothing of holders or authorities leaves them unknown, not said to be kept
+    const [susOnly] = clean.tokens([{ id: USDC, symbol: 'X', decimals: 6, audit: { isSus: true } }]);
+    expect(susOnly).toMatchObject({ mintAuthorityDisabled: null, freezeAuthorityDisabled: null, isSus: true });
+    const [oneFlag] = clean.tokens([{ id: USDC, symbol: 'X', decimals: 6, audit: { mintAuthorityDisabled: true } }]);
+    expect(oneFlag).toMatchObject({ mintAuthorityDisabled: true, freezeAuthorityDisabled: false });
+    const [none] = clean.tokens([{ id: USDC, symbol: 'X', decimals: 6 }]);
+    expect(none).toMatchObject({ mintAuthorityDisabled: null, freezeAuthorityDisabled: null, topHoldersPct: null, holderCount: null, isSus: false });
+  });
+
   it('keep only the prices asked for', () => {
     const p = clean.prices(fixtures.price.body, [USDC]);
     expect(Object.keys(p)).toEqual([USDC]);

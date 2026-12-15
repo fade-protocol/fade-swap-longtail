@@ -59,8 +59,8 @@ export default defineConfig({
   reporter: [['list']],
   use: { trace: 'retain-on-failure', ...browser, ...offline },
   projects: [
-    { name: 'simulated', testMatch: ['simulated.e2e.ts', 'simulated-screens.e2e.ts', 'simulated-swap.e2e.ts', 'simulated-result.e2e.ts', 'guard.e2e.ts', 'wallet.e2e.ts', 'simulated-phone.e2e.ts'], use: { ...desktop, baseURL: SIM_URL } },
-    { name: 'simulated-phone', testMatch: ['simulated.e2e.ts', 'simulated-screens.e2e.ts', 'shell.e2e.ts'], use: { ...phone, baseURL: SIM_URL } },
+    { name: 'simulated', testMatch: ['simulated.e2e.ts', 'simulated-screens.e2e.ts', 'simulated-swap.e2e.ts', 'simulated-result.e2e.ts', 'guard.e2e.ts', 'wallet.e2e.ts', 'simulated-phone.e2e.ts', 'simulated-token-facts.e2e.ts', 'sheet-position.e2e.ts', 'simulated-token-risk.e2e.ts'], use: { ...desktop, baseURL: SIM_URL } },
+    { name: 'simulated-phone', testMatch: ['simulated.e2e.ts', 'simulated-screens.e2e.ts', 'shell.e2e.ts', 'simulated-token-facts.e2e.ts', 'sheet-position.e2e.ts'], use: { ...phone, baseURL: SIM_URL } },
     { name: 'mainnet-stub', testMatch: ['mainnet-stub.e2e.ts', 'legal.e2e.ts', 'fade-links.e2e.ts'], use: { ...desktop, baseURL: STUB_URL } },
     { name: 'mainnet-stub-phone', testMatch: ['mainnet-stub.e2e.ts', 'legal.e2e.ts', 'fade-links.e2e.ts'], use: { ...phone, baseURL: STUB_URL } },
     { name: 'mainnet-live', testMatch: ['live.e2e.ts', 'live-states.e2e.ts'], use: { ...desktop, baseURL: LIVE_URL } },

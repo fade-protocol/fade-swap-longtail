@@ -27,13 +27,20 @@ import { isRouteTooLarge } from './api';
 import { ROUTE_TOO_LARGE_DETAIL, finalAuthorityComposition } from './engine';
 import { readJupiterSwap } from './jupiterCheck';
 import { unknownRouteProgram } from './preflight';
-import { KNOWN_MINTS, MAINNET_RENT, USDC, authorityScenario, recorded } from './testing';
+import { KNOWN_MINTS, MAINNET_RENT, RECORDED_TOKEN_PROGRAMS, USDC, authorityScenario, recorded } from './testing';
+import type { TokenPrograms } from '../token2022';
 
 /** Fade's mainnet program (docs/mainnet-values.md). */
 export const MAINNET_PROGRAM = address('FADEsAofZtCHdBX1t1szM9RmUZjCRaTi7JEU8M91wpMv');
 /** The most accounts a composed transaction may name: the format's 64 less the verifier's headroom. */
 export const FIT_ACCOUNTS = ACCOUNT_LIMIT - ACCOUNT_HEADROOM;
 const DIR = new URL('./fixtures/m4/', import.meta.url);
+/**
+ * Where a set of recordings lives: `m4`, the first measurement (7 December 2026), and `m4t22`, the
+ * Token-2022 pairs recorded for the Token-2022 study (14 December 2026).
+ */
+export type M4Set = 'm4' | 'm4t22';
+const dirOf = (set: M4Set) => (set === 'm4' ? DIR : new URL('./fixtures/m4t22/', import.meta.url));
 
 export interface M4Recording {
   recordedAt: string;
@@ -42,13 +49,13 @@ export interface M4Recording {
   body: Record<string, unknown>;
 }
 
-export const m4Names = (): string[] =>
-  readdirSync(DIR)
+export const m4Names = (set: M4Set = 'm4'): string[] =>
+  readdirSync(dirOf(set))
     .filter((f) => f.endsWith('.json') && !['prices.json', 'table.json', 'executable.json'].includes(f))
     .map((f) => f.replace(/\.json$/, ''))
     .sort();
 
-export const m4Recording = (name: string): M4Recording => JSON.parse(readFileSync(new URL(`${name}.json`, DIR), 'utf8')) as M4Recording;
+export const m4Recording = (name: string, set: M4Set = 'm4'): M4Recording => JSON.parse(readFileSync(new URL(`${name}.json`, dirOf(set)), 'utf8')) as M4Recording;
 
 /** What one recorded build gives once composed: its size, or why it is refused. */
 export interface M4Row {
@@ -102,7 +109,7 @@ export const unlistedProgram = (body: Record<string, unknown>): string | null =>
 const worstEntry = (input: ComposeInput): ComposeInput => ({ ...input, programAddress: MAINNET_PROGRAM, nextChainId: input.activeChainId + 1n });
 
 /** The live engine's options for the authority side of a recorded build. */
-const optionsOf = (s: Awaited<ReturnType<typeof authorityScenario>>, buyer: Address, T: Address, body: Record<string, unknown>) => ({
+const optionsOf = (s: Awaited<ReturnType<typeof authorityScenario>>, buyer: Address, T: Address, body: Record<string, unknown>, tokenPrograms?: TokenPrograms) => ({
   leg: s.input.leg as 'usdcIn' | 'usdcOut',
   buyer,
   authority: T,
@@ -113,20 +120,28 @@ const optionsOf = (s: Awaited<ReturnType<typeof authorityScenario>>, buyer: Addr
   usdcMint: USDC,
   knownMints: KNOWN_MINTS,
   rent: MAINNET_RENT,
+  ...(tokenPrograms?.size ? { tokenPrograms } : {}),
 });
 
-export const m4Composition = async (name: string, buyer: Address, T: Address) => {
-  const s = await authorityScenario(`m4/${name}`, buyer, T, { probe: true });
-  const body = recorded(`m4/${name}`);
+/**
+ * The swap's Token-2022 mints among the recorded ones (fixtures/token2022/mints.json), as the live
+ * engine reads them on chain: none for a legacy pair.
+ */
+const sidePrograms = (body: Record<string, unknown>): TokenPrograms => new Map([...RECORDED_TOKEN_PROGRAMS].filter(([m]) => m === body.inputMint || m === body.outputMint));
+
+export const m4Composition = async (name: string, buyer: Address, T: Address, set: M4Set = 'm4') => {
+  const body = recorded(`${set}/${name}`);
+  const tokenPrograms = sidePrograms(body);
+  const s = await authorityScenario(`${set}/${name}`, buyer, T, { probe: true, tokenPrograms });
   const input = worstEntry(s.input);
   const probe = await compose(input);
   const p = { input, plan: { odds: s.expected.odds } } as unknown as Parameters<typeof finalAuthorityComposition>[2];
-  const final = await finalAuthorityComposition(s.build, optionsOf(s, buyer, T, body), p, { unitsConsumed: 300_000n, sweepLamports: 1n });
+  const final = await finalAuthorityComposition(s.build, optionsOf(s, buyer, T, body, tokenPrograms), p, { unitsConsumed: 300_000n, sweepLamports: 1n });
   return { s, body, input, probe, final };
 };
 
-export const measure = async (name: string): Promise<M4Row> => {
-  const rec = m4Recording(name);
+export const measure = async (name: string, set: M4Set = 'm4'): Promise<M4Row> => {
+  const rec = m4Recording(name, set);
   const [, inSym, outSym, usd, ma] = /^([a-z0-9]+)-([a-z0-9]+)-([0-9.]+)-ma(\d+)/.exec(name)!;
   const version = name.endsWith('-v0') ? 0 : 1;
   const row: M4Row = {
@@ -153,7 +168,7 @@ export const measure = async (name: string): Promise<M4Row> => {
   const buyer = (await generateKeyPairSigner()).address;
   const T = (await generateKeyPairSigner()).address;
   try {
-    const { s, probe, final } = await m4Composition(name, buyer, T);
+    const { s, probe, final } = await m4Composition(name, buyer, T, set);
     row.probe = { accounts: probe.accounts, bytes: probe.bytes };
     const unlisted = unlistedProgram(rec.body);
     if (final.ok && unlisted) {

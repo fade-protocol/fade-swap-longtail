@@ -2,10 +2,12 @@ import qrcode from 'qrcode-generator';
 import { SHOW_POINTS } from '../features';
 import { money, oddsText } from '../format';
 import { shapeById, type ShapeId } from '../engine/rewards';
+import { pointsText } from '../engine/points';
 
 export interface ShareCardData {
   rewardUsdc: number;
-  points: number;
+  /** The entry's points from Fade's index ("2.00"), null where there are none. */
+  points: string | null;
   swapUsd: number;
   shape: ShapeId;
   odds: number;
@@ -103,10 +105,10 @@ export const renderShareCard = async (result: ShareCardData): Promise<Blob> => {
   ctx.fillStyle = TEXT;
   ctx.font = '500 40px Inter';
   // without points (a mainnet build), a card is only made for a swap that came back
-  const cameBack = !SHOW_POINTS || result.rewardUsdc > 0;
+  const cameBack = !SHOW_POINTS || result.rewardUsdc > 0 || result.points === null;
   ctx.fillText(cameBack ? 'My swap was rewarded' : 'My swap earned', PAD, 268);
 
-  const amount = cameBack ? `+${money(result.rewardUsdc)} USDC` : `+${result.points.toLocaleString('en-US')} points`;
+  const amount = cameBack ? `+${money(result.rewardUsdc)} USDC` : `+${pointsText(result.points ?? '0.00')} points`;
   ctx.fillStyle = cameBack ? POSITIVE : ACCENT_TEXT;
   fitFont(ctx, amount, '500 {size}px "Roboto Mono"', 120, textWidth);
   ctx.fillText(amount, PAD - 4, 394);

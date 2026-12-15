@@ -171,16 +171,25 @@ export const PRICE_UNCHECKED = 'Can’t check this token’s price right now.';
  * way than the screen showed (from his USDC, or by a conversion): he checks the new quote.
  */
 export const USDC_MOVED = 'Your USDC balance changed, so the reward entry would be paid another way than shown. Check the quote and swap again.';
-/** A token on a non-USDC side that cannot carry an entry (engine/live/engine.ts `unsupportedOf`). */
+/** A token the swap cannot move (a technical impossibility, engine/live/engine.ts `unsupportedOf`). */
 export const notEligible = (symbol: string) => `${symbol} isn’t supported on Fade Swap.`;
 /** The refusal of a token that cannot carry an entry, on the side it is on, with its reason for the "Why?" sheet. */
 export const unsupportedRefusal = (t: Token, side: 'pay' | 'receive'): SwapRefused =>
-  new SwapRefused(notEligible(t.symbol), 'refused', null, { kind: 'unsupported', symbol: t.symbol, side, reason: t.unsupported ?? null, liquidityUsd: t.liquidityUsd });
+  new SwapRefused(notEligible(t.symbol), 'refused', null, { kind: 'unsupported', symbol: t.symbol, side, reason: t.unsupported ?? null });
 
 // ---- the engine's own refusals, before the wallet sees anything ----
 
 export const QUOTE_GONE = 'Check the quote and swap again.';
 export const PRICE_MOVED = 'The price moved, so nothing was sent. Check the new quote and swap again.';
+/** A token's transfer fee in force changed between the quote shown and the swap (engine/live/engine.ts). */
+export const TOKEN_FEE_CHANGED = 'The token’s transfer fee changed, so nothing was sent. Check the new quote and swap again.';
+/**
+ * A token's own transfer fee so high on this amount that the move into the swap, with its fee,
+ * passes what one token instruction can carry (engine/live/engine.ts, token2022.ts `grossTooLarge`).
+ */
+export const tokenFeeTooHigh = (symbol: string): string => `${symbol}’s own transfer fee is too high to move this amount in one swap. Try a smaller amount.`;
+/** A received token's own transfer fee takes all the swap would deliver (a rate near 100 %): the quote is not offered. */
+export const tokenFeeTakesAll = (symbol: string): string => `${symbol}’s own transfer fee would take all of what this swap delivers, so it is not offered. Try another token.`;
 export const ROUTE_UNCHECKED = 'Fade Swap could not check this route, so nothing was sent. Try again in a moment, or another amount.';
 export const ROUTE_UNAVAILABLE = 'This route is not available right now, so nothing was sent. Try again in a moment.';
 export const TOO_LARGE = 'This route is too large to carry its reward chance in one transaction, so nothing was sent. Try another amount.';

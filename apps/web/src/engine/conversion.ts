@@ -57,6 +57,14 @@ export const probeReference = (inAmount: number, payUsdPrice: number | null, min
   return usd === null || !Number.isFinite(usd) || usd <= 0 ? null : BigInt(Math.floor(usd * 1e6));
 };
 
+/**
+ * The amount a side's USD price is applied to for the probe's reference: its UI amount, or, for a
+ * scaled token (UI multiplier `k` above 1), its unscaled amount, whichever is smaller. Jupiter's
+ * price for a scaled mint is not confirmed to be per UI unit (no recording of a mint with k other
+ * than 1 yet): the smaller amount keeps the 5 % bound at least as tight under either reading.
+ */
+export const referenceAmount = (uiAmount: number, k: number): number => (Number.isFinite(k) && k > 1 ? uiAmount / k : uiAmount);
+
 /** Whether the probe's value stays within 5 % above its independent figure. */
 export const probeWithinReference = (value: bigint, reference: bigint | null): boolean =>
   reference !== null && value * 1_000_000n <= reference * PROBE_TOLERANCE_PPM;

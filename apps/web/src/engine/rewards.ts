@@ -27,8 +27,3 @@ export const shapeById = (id: ShapeId): Shape => SHAPES.find((s) => s.id === id)
 export const oddsFor = (shape: Shape): number => oddsOf(tableFor(shape));
 
 export const rewardFor = (usd: number, shape: Shape): number => usd * shape.share;
-
-// Points are ten per USDC of potential reward played, a whole number rounded up in the buyer's favour.
-export const POINTS_PER_USDC = 10;
-export const pointsFor = (usd: number, shape: Shape): number => Math.ceil(Math.round(rewardFor(usd, shape) * POINTS_PER_USDC * 1e6) / 1e6);
-

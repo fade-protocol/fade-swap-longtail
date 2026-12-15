@@ -10,13 +10,16 @@ import { NO_ROOM, SwapRefused, WALLET_CHANGED, WALLET_UNCHECKED, signedRefusal }
 import { BUSY, NO_USDC_CONVERSION, OFFLINE, QUOTE_FAILED, RETRYING, RETRY_LATER, SHARE_ACCOUNT_MISMATCH, SWAP_AGAIN_SOON, SWAP_PAUSED, TWO_SIGNERS, busyOrOffline, fadeRefusal, noticeOf, unsupportedRefusal, walletRefusal, type Notice } from '../engine/states';
 import type { ShapeId } from '../engine/rewards';
 import type { Balances, Quote, Token } from '../engine/types';
-import { SwapScreen, amountSize, balanceText, closedNote, entryPaidBy, feeOnTopText, notEnoughText, rateText, shortfall, usableBalances } from './SwapScreen';
+import { SwapScreen, amountSize, balanceText, closedNote, entryPaidBy, feeOnTopText, notEnoughText, payTokenFeeOf, rateText, shortfall, tokenFeeNote, tokenFeeText, usableBalances } from './SwapScreen';
 import { TokenSheet } from './TokenSheet';
+import { ISSUER_CONTROL_TITLE, aFee, IssuerControlSheet, TOKEN_FEE_INTRO, TOKEN_FEE_NOT_FADE, TOKEN_FEE_TITLE, TokenFeeSheet, buyAfterFeeText, highFee, highFeeLine, highFeeSides, issuerControlLine, issuerControlText, leavesWallet, payDebitText, pickerFeeTag, sellFees, sellTwiceText, tokenFeeChange } from './TokenFacts';
+// @ts-expect-error the bundle check is plain JavaScript, without types
+import { UNBACKED_CLAIMS } from '../../scripts/check-bundle.mjs';
 import { WALLET_FEE_HEADROOM_SOL, maxAmount, solToKeep } from '../engine/maxAmount';
 import { HowItWorksSheet } from './Sheets';
 import { moneyDown } from '../format';
 import { NO_ROUTE } from '../engine/live/engine';
-import { oddsText } from '../format';
+import { feePct, oddsText } from '../format';
 
 const USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 const tok = (mint: string, symbol: string): Token => ({ mint, symbol, name: symbol, decimals: 6, displayDecimals: 2, logo: null, usdPrice: 1, liquidityUsd: null, verified: true, eligible: true });
@@ -230,8 +233,8 @@ describe('the swap screen in each M6 state', () => {
     expect(r.html).not.toContain('warn');
   });
 
-  it('5. a token the swap cannot carry: one line with its "Why?", USDC on its side in one tap, and a way to choose another token', () => {
-    const thin = { ...JUP, eligible: false, unsupported: 'illiquid' as const, liquidityUsd: 12_000 };
+  it('5. a token the swap cannot move: one line with its "Why?", USDC on its side in one tap, and a way to choose another token', () => {
+    const thin = { ...JUP, eligible: false, unsupported: 'transferHook' as const };
     const r = render({ pay: SOL, receive: thin, notice: noticeOf(unsupportedRefusal(thin, 'receive'), QUOTE_FAILED) });
     has(r.text, 'JUP isn’t supported on Fade Swap.');
     expect(r.html).toMatch(/<button type="button" class="notice-row warn" aria-haspopup="dialog">/);
@@ -392,9 +395,9 @@ describe('the balance line of the side paid with, on every width', () => {
 
     it('the token list: the kept balances marked as updating while read again, none once that read failed', () => {
       const sheet = (balances: Balances | null, balancesUpdating: boolean) =>
-        renderToStaticMarkup(<TokenSheet title="You pay" popular={[USDC, SOL, JUP]} popularError={false} selected={SOL.mint} balances={balances} balancesUpdating={balancesUpdating} onPick={() => {}} onClose={() => {}} />);
-      expect(sheet(usableBalances(kept, false, false), true)).toContain('<span class="held updating" aria-busy="true" title="Updating"> · 777.00</span>');
-      expect(sheet(usableBalances(kept, true, false), false)).toContain('<span class="held"> · 777.00</span>');
+        renderToStaticMarkup(<TokenSheet title="You pay" popular={[USDC, SOL, JUP]} popularError={false} selected={SOL.mint} usdcMint={USDC_MINT} balances={balances} balancesUpdating={balancesUpdating} onPick={() => {}} onClose={() => {}} />);
+      expect(sheet(usableBalances(kept, false, false), true)).toContain('<span class="row-held updating" aria-busy="true" title="Updating"><span class="held">777</span>');
+      expect(sheet(usableBalances(kept, true, false), false)).toContain('<span class="row-held"><span class="held">777</span>');
       expect(sheet(usableBalances(kept, false, true), false)).not.toContain('777');
     });
   });
@@ -546,5 +549,224 @@ describe('no amount typed', () => {
 describe('odds as read', () => {
   it('"1 in N" to a tenth below 1,000, no ".0", a whole number with its comma from 1,000', () => {
     expect([10.4, 100, 51.6, 999.5, 1_000, 1_037].map(oddsText)).toEqual(['10.4', '100', '51.6', '999.5', '1,000', '1,037']);
+  });
+});
+
+describe('a token with a transfer fee (Token-2022 phase 2): one "Token fee" line, a note from 1 %, the fee in "Not enough"', () => {
+  const OPENAI = { ...tok('PreweJYECqtQwBtpxHL171nL2K6umo692gTm7Q3rpgF', 'OPENAI'), decimals: 9, displayDecimals: 4 };
+  const MASK = { ...tok('6MQpbiTC2YcogidTmKqMLK82qvE9z5QEm7EP3AEDpump', 'MASK'), decimals: 6 };
+
+  it('the row and the note, in words', () => {
+    expect(feePct(100)).toBe('1%');
+    expect(feePct(25)).toBe('0.25%');
+    const pay = { transferFee: { pay: { bps: 100, max: 2n ** 64n - 1n, maxAmount: 1.8e10, amount: 0.1 } } };
+    expect(tokenFeeText(pay, OPENAI, USDC)).toBe('0.1000 OPENAI (1%)');
+    expect(tokenFeeNote(pay, OPENAI, USDC)).toBe('OPENAI charges a 1% fee on each transfer, taken by the token itself, not by Fade.');
+    // under 1 %: the row, no note
+    const low = { transferFee: { receive: { bps: 25, amount: 0.5 } } };
+    expect(tokenFeeText(low, USDC, MASK)).toBe('0.50 MASK (0.25%)');
+    expect(tokenFeeNote(low, USDC, MASK)).toBeNull();
+    // a fee config at 0 (PYUSD) or none: nothing
+    expect(tokenFeeText({ transferFee: { receive: { bps: 0, amount: 0 } } }, USDC, MASK)).toBeNull();
+    expect(tokenFeeText({}, USDC, MASK)).toBeNull();
+    for (const t of [tokenFeeText(pay, OPENAI, USDC)!, tokenFeeNote(pay, OPENAI, USDC)!]) expect(t).not.toMatch(/\u2014/);
+  });
+
+  it('on the screen: the row in Transaction details, the note under the reward', () => {
+    const quote: Quote = { ...quoteOf(100), receive: OPENAI, transferFee: { receive: { bps: 100, amount: 0.0505 } } };
+    const r = render({ receive: OPENAI, quote });
+    expect(r.text).toContain('Token fee 0.0505 OPENAI (1%)');
+    expect(r.text).toContain('OPENAI charges a 1% fee on each transfer');
+    const plain = render({ quote: quoteOf(100) });
+    expect(plain.text).not.toContain('Token fee');
+  });
+
+  it('the token picker says a token’s fee before it is picked', () => {
+    const summary = { names: ['transferFeeConfig'], hookProgram: null, transferFeeBps: 100, transferFeeNextBps: null, paused: false, defaultFrozen: false, permanentDelegate: false, uiMultiplier: 1, refusal: null };
+    const withFee = { ...OPENAI, extensions: summary };
+    const html = renderToStaticMarkup(<TokenSheet title="You pay" popular={[USDC, withFee]} popularError={false} selected={USDC.mint} usdcMint={USDC_MINT} balances={null} balancesUpdating={false} onPick={() => {}} onClose={() => {}} />);
+    expect(html).toContain('<span class="row-fee"> · 1% fee</span>');
+    const none = renderToStaticMarkup(<TokenSheet title="You pay" popular={[USDC, { ...withFee, extensions: { ...summary, transferFeeBps: 0 } }]} popularError={false} selected={USDC.mint} usdcMint={USDC_MINT} balances={null} balancesUpdating={false} onPick={() => {}} onClose={() => {}} />);
+    expect(none).not.toContain('row-fee');
+  });
+
+  it('paying a fee token, the fee on top of the amount can be what passes the balance', () => {
+    expect(shortfall({ decimals: 9, balance: 10, qty: 10, tokenFee: 0.1, fee: 0, solNeeded: null })).toBe('tokenFee');
+    expect(shortfall({ decimals: 9, balance: 10.11, qty: 10, tokenFee: 0.1, fee: 0, solNeeded: null })).toBeNull();
+    expect(shortfall({ decimals: 9, balance: 9, qty: 10, tokenFee: 0.1, fee: 0, solNeeded: null })).toBe('amount');
+    expect(notEnoughText('OPENAI', 'tokenFee')).toBe('Not enough OPENAI (incl. token fee)');
+    const quote: Quote = { ...quoteOf(100), pay: OPENAI, receive: USDC, inAmount: 10, transferFee: { pay: { bps: 100, max: 2n ** 64n - 1n, maxAmount: 1.8e10, amount: 0.1011 } } };
+    const r = render({ pay: OPENAI, receive: USDC, quote, amount: '10', balances: { [OPENAI.mint]: 10, [USDC_MINT]: 1_000 } });
+    expect(r.button).toEqual({ label: 'Not enough OPENAI (incl. token fee)', enabled: false });
+  });
+  it('no USDC side, the entry paid by converting part of a fee token: the fee counts that part too (one move carries both)', () => {
+    const fee = (amount: number, maxAmount = 1.8e10) => ({ pay: { bps: 500, max: 2n ** 64n - 1n, maxAmount, amount } });
+    // the quote's fee on the amount alone; the conversion's part grossed up at the same rate; one cap for the move
+    expect(payTokenFeeOf({ transferFee: fee(10 * (500 / 9_500)) }, null)).toBeCloseTo(10 * (500 / 9_500), 12);
+    expect(payTokenFeeOf({ transferFee: fee(10 * (500 / 9_500)) }, 1)).toBeCloseTo(11 * (500 / 9_500), 12);
+    expect(payTokenFeeOf({ transferFee: fee(0.5, 0.52) }, 1)).toBe(0.52);
+    expect(payTokenFeeOf({ transferFee: { pay: { bps: 0, max: 0n, maxAmount: 0, amount: 0 } } }, 1)).toBe(0);
+    expect(payTokenFeeOf(null, 1)).toBe(0);
+    const quote: Quote = {
+      ...quoteOf(100),
+      pay: OPENAI,
+      receive: MASK,
+      inAmount: 10,
+      conversion: { inAmount: 1, priceImpactPct: 0.01, route: 'Raydium' },
+      transferFee: fee(10 * (500 / 9_500)),
+    };
+    // 10 + its fee 0.5263 + the 1 converted fits 11.55; the fee on the converted part (0.0526) does not
+    const r = render({ pay: OPENAI, receive: MASK, quote, amount: '10', balances: { [OPENAI.mint]: 11.55, [USDC_MINT]: 0 } });
+    expect(r.button).toEqual({ label: 'Not enough OPENAI (incl. 1% reward fee)', enabled: false });
+    expect(r.text).toContain('Token fee 0.5789 OPENAI (5%)');
+    expect(render({ pay: OPENAI, receive: MASK, quote, amount: '10', balances: { [OPENAI.mint]: 11.6, [USDC_MINT]: 0 } }).button).toEqual({ label: 'Swap', enabled: true });
+  });
+});
+
+describe('a fee above 5 % and an issuer’s control (founders, 15 December 2026): the swap goes ahead, the screen says whose they are', () => {
+  const OPENAI = { ...tok('PreweJYECqtQwBtpxHL171nL2K6umo692gTm7Q3rpgF', 'OPENAI'), decimals: 9, displayDecimals: 4 };
+  const PYUSD = tok('2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo', 'PYUSD');
+  const sheet = (node: Parameters<typeof renderToStaticMarkup>[0]) => renderToStaticMarkup(node).replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/\s+/g, ' ');
+
+  it('the warning’s line: the fee in force above 5 %, or the one scheduled above it; none at 5 % or under', () => {
+    expect(highFeeLine({ transferFee: { receive: { bps: 800, amount: 1 } } }, USDC, OPENAI)).toBe('OPENAI charges an 8% fee on every transfer, set by its issuer, not by Fade.');
+    expect(highFeeLine({ transferFee: { receive: { bps: 100, amount: 1, nextBps: 1_200 } } }, USDC, OPENAI)).toBe('OPENAI’s fee on every transfer goes up to 12% soon, set by its issuer, not by Fade.');
+    expect(highFeeLine({ transferFee: { receive: { bps: 500, amount: 1 } } }, USDC, OPENAI)).toBeNull();
+    expect(highFeeLine({ transferFee: { receive: { bps: 100, amount: 1, nextBps: 500 } } }, USDC, OPENAI)).toBeNull();
+    expect(highFeeLine({}, USDC, OPENAI)).toBeNull();
+    // the light note keeps to the sides from 1 % to 5 %: never the same side twice
+    const both = { transferFee: { pay: { bps: 300, max: 2n ** 64n - 1n, maxAmount: 1e9, amount: 0.3 }, receive: { bps: 900, amount: 1 } } };
+    expect(highFeeLine(both, OPENAI, PYUSD)).toBe('PYUSD charges a 9% fee on every transfer, set by its issuer, not by Fade.');
+    expect(tokenFeeNote(both, OPENAI, PYUSD)).toBe('OPENAI charges a 3% fee on each transfer, taken by the token itself, not by Fade.');
+    expect(tokenFeeNote({ transferFee: { receive: { bps: 900, amount: 1 } } }, USDC, OPENAI)).toBeNull();
+    expect(highFeeSides(both)).toEqual(['receive']);
+    expect(highFee({ transferFee: { pay: { bps: 501, max: 1n, maxAmount: 1, amount: 0 } } }, 'pay')).toBe(true);
+    // a rate above 5 % whose per-transfer cap keeps it under 5 % of this swap: the light note, the cap said, no warning
+    const capped = { inAmount: 100, debit: 101, outAmount: 50, transferFee: { pay: { bps: 1_000, max: 1n, maxAmount: 1, amount: 1 }, receive: { bps: 1_000, maxAmount: 0.5, amount: 0.5 } } };
+    expect(highFeeSides(capped)).toEqual([]);
+    expect(highFeeLine(capped, OPENAI, PYUSD)).toBeNull();
+    expect(tokenFeeNote(capped, OPENAI, PYUSD)).toBe('OPENAI charges a 10% fee on each transfer, at most 1.0000 OPENAI; PYUSD charges a 10% fee on each transfer, at most 0.50 PYUSD, taken by the token itself, not by Fade.');
+    // the cap not binding: the warning
+    expect(highFeeSides({ ...capped, debit: 111.11, transferFee: { pay: { ...capped.transferFee.pay, maxAmount: 1e9, amount: 11.11 }, receive: { bps: 1_000, amount: 5.55 } } })).toEqual(['pay', 'receive']);
+    expect([100, 500, 800, 1_100, 1_800, 8_000, 1_000, 1_850, 150].map(aFee)).toEqual(['a 1% fee', 'a 5% fee', 'an 8% fee', 'an 11% fee', 'an 18% fee', 'an 80% fee', 'a 10% fee', 'an 18.50% fee', 'a 1.50% fee']);
+  });
+
+  it('selling a token with a high fee: “You pay” says what leaves the wallet with its fee, which the amount typed excludes (review of PR #82)', () => {
+    const q = { inAmount: 100, debit: 108.6957, transferFee: { pay: { bps: 800, max: 2n ** 64n - 1n, maxAmount: 1e9, amount: 8.6957 } } };
+    expect(leavesWallet(q, null, 8.6957)).toBeCloseTo(108.6957, 6);
+    expect(payDebitText(q, OPENAI, leavesWallet(q, null, 8.6957))).toBe('108.6957 OPENAI leaves with its fee');
+    // with the entry paid by converting part of the input: that part and its fee leave too
+    expect(leavesWallet(q, 1.2, 8.8)).toBeCloseTo(110, 6);
+    // only a fee scheduled high, or one from 1 % to 5 %: no amount said there
+    const soon = { inAmount: 100, debit: 101.0101, transferFee: { pay: { bps: 100, max: 2n ** 64n - 1n, maxAmount: 1e9, amount: 1.0101, nextBps: 1_200 } } };
+    expect(payDebitText(soon, OPENAI, 101.0101)).toBeNull();
+    expect(highFeeLine(soon, OPENAI, USDC)).toBe('OPENAI’s fee on every transfer goes up to 12% soon, set by its issuer, not by Fade.');
+    const r = render({ pay: OPENAI, receive: USDC, quote: { ...quoteOf(100), pay: OPENAI, receive: USDC, ...q }, amount: '100' });
+    expect(r.html).toContain('<span class="pay-debit">108.6957 OPENAI leaves with its fee</span>');
+    expect(r.text).toContain('OPENAI charges an 8% fee on every transfer, set by its issuer, not by Fade.');
+    // "Warning" spoken first
+    expect(r.html).toContain('<span class="sr-only">Warning: </span>');
+  });
+
+  it('on the screen: the amber line under the reward, the swap still offered; no light note beside it', () => {
+    const quote: Quote = { ...quoteOf(100), receive: OPENAI, transferFee: { receive: { bps: 800, amount: 0.4 } } };
+    const r = render({ receive: OPENAI, quote });
+    expect(r.button).toEqual({ label: 'Swap', enabled: true });
+    expect(r.html).toContain('class="fact-row high"');
+    expect(r.text).toContain('OPENAI charges an 8% fee on every transfer, set by its issuer, not by Fade. Details');
+    expect(r.text).not.toContain('taken by the token itself');
+    expect(r.text).toContain('Token fee');
+    // 1 % to 5 %: the light note as before, no warning
+    const light = render({ receive: OPENAI, quote: { ...quote, transferFee: { receive: { bps: 300, amount: 0.15 } } } });
+    expect(light.html).not.toContain('fact-row');
+    expect(light.text).toContain('OPENAI charges a 3% fee on each transfer, taken by the token itself, not by Fade.');
+    // a scheduled fee above 5 % warns while the one in force is 1 %
+    const soon = render({ receive: OPENAI, quote: { ...quote, transferFee: { receive: { bps: 100, amount: 0.05, nextBps: 1_000 } } } });
+    expect(soon.text).toContain('OPENAI’s fee on every transfer goes up to 10% soon');
+    expect(soon.button).toEqual({ label: 'Swap', enabled: true });
+  });
+
+  it('the fee’s sheet: what it is, this token’s numbers, moving twice when sold, already after the fee when bought, changes, not Fade', () => {
+    const sold = sheet(
+      <TokenFeeSheet quote={{ inAmount: 10, transferFee: { pay: { bps: 800, max: 2n ** 64n - 1n, maxAmount: 1e9, amount: 0.8696, nextBps: 1_200 } } }} pay={OPENAI} receive={USDC} payFee={0.8696} onClose={() => {}} />,
+    );
+    expect(sold).toContain(TOKEN_FEE_TITLE);
+    expect(sold).toContain(TOKEN_FEE_INTRO);
+    expect(sold).toContain('Fee in force 8%');
+    expect(sold).toContain('Scheduled by its issuer 12%');
+    expect(sold).toContain('On this swap, on top 0.8696 OPENAI');
+    expect(sold).toContain('Leaves your wallet 10.8696 OPENAI');
+    // in tokens, of what leaves the wallet: 0.8696 into the swap, 0.80 into the market
+    expect(sold).toContain('In all, moving twice about 1.6696 OPENAI');
+    expect(sold).toContain(sellTwiceText(OPENAI, { total: 1.6696, leaves: 10.8696 }));
+    expect(sold).toContain('from your wallet into the swap, then into the market. The fee applies each time: about 1.6696 OPENAI in all, of the 10.8696 OPENAI that leaves your wallet.');
+    expect(sold).toContain('OPENAI’s issuer can change the fee at any time. A change takes effect within two epochs, a few days on Solana.');
+    expect(sold).toContain(TOKEN_FEE_NOT_FADE);
+    const bought = sheet(<TokenFeeSheet quote={{ transferFee: { receive: { bps: 800, amount: 0.4 } } }} pay={USDC} receive={OPENAI} onClose={() => {}} />);
+    expect(bought).toContain('On this swap, already taken at least 0.4000 OPENAI');
+    expect(bought).toContain('A route that moves OPENAI once more on the way pays the fee again there, also already counted, so the fee shown is the least taken.');
+    expect(bought).toContain(buyAfterFeeText('OPENAI'));
+    expect(bought).not.toContain('moving twice');
+    expect(bought).not.toContain('Scheduled');
+    // a low per-transfer cap: the total counts it, never the rate alone (8 % capped at 1 OPENAI on 100: about 2, not 15 %)
+    const cappedFees = sellFees({ inAmount: 100, transferFee: { pay: { bps: 800, max: 1n, maxAmount: 1, amount: 1 } } }, null, 1);
+    expect(cappedFees).toEqual({ first: 1, second: 1, total: 2, leaves: 101 });
+    const capped = sheet(<TokenFeeSheet quote={{ inAmount: 100, transferFee: { pay: { bps: 800, max: 1n, maxAmount: 1, amount: 1 } } }} pay={OPENAI} receive={USDC} payFee={1} onClose={() => {}} />);
+    expect(capped).toContain('In all, moving twice about 2.0000 OPENAI');
+    // with a conversion: each move held to the cap on its own
+    expect(sellFees({ inAmount: 100, transferFee: { pay: { bps: 800, max: 1n, maxAmount: 1, amount: 1 } } }, 1, 1)!.second).toBeCloseTo(1.08, 9);
+    // a fee no one can change any more
+    expect(tokenFeeChange('OPENAI', true)).toBe('No one can change OPENAI’s fee settings any more: the token has no fee authority.');
+    const fixed = sheet(<TokenFeeSheet quote={{ transferFee: { receive: { bps: 800, amount: 0.4, fixed: true } } }} pay={USDC} receive={OPENAI} onClose={() => {}} />);
+    expect(fixed).toContain(tokenFeeChange('OPENAI', true));
+    expect(fixed).not.toContain('can change the fee at any time');
+    for (const t of [sold, bought, capped, fixed]) {
+      expect(t).not.toMatch(/—/);
+      expect(t).not.toMatch(UNBACKED_CLAIMS);
+    }
+  });
+
+  it('a received token whose issuer holds a permanent delegate: a quiet line and its sheet, a property of the token', () => {
+    const quote: Quote = { ...quoteOf(100), receive: PYUSD, permanentDelegate: { pay: false, receive: true } };
+    const r = render({ receive: PYUSD, quote });
+    // a quiet tag in the receive card, its whole sentence its name
+    expect(r.html).toContain(`class="issuer-tag" aria-haspopup="dialog" aria-label="${issuerControlLine('PYUSD')} Details"`);
+    expect(issuerControlLine('PYUSD')).toBe('Issuer control: PYUSD’s issuer can move or burn PYUSD in any wallet.');
+    expect(r.text).toContain('Issuer control');
+    expect(r.button).toEqual({ label: 'Swap', enabled: true });
+    // the pay side's alone: not said near the quote (he is selling it)
+    expect(render({ pay: PYUSD, receive: USDC, quote: { ...quote, pay: PYUSD, receive: USDC, permanentDelegate: { pay: true, receive: false } } }).html).not.toContain('issuer-tag');
+    const t = sheet(<IssuerControlSheet symbol="PYUSD" onClose={() => {}} />);
+    expect(t).toContain(ISSUER_CONTROL_TITLE);
+    for (const p of issuerControlText('PYUSD')) expect(t).toContain(p);
+    expect(t).toContain('common for regulated assets, such as stablecoins and tokenized stocks');
+    expect(t).toContain('It does not affect this swap');
+    expect(t).not.toMatch(/—/);
+  });
+
+  it('a risky token on either side: a small tag in its card that opens its risks again, the swap still offered (D18)', () => {
+    const sus = { ...JUP, symbol: 'SUS', flagged: true, verified: false };
+    const thin = { ...JUP, liquidityUsd: 9_000 };
+    const r = render({ quote: quoteOf(100), pay: USDC, receive: sus });
+    expect(r.html).toContain('<button type="button" class="risk-chip high" aria-haspopup="dialog" aria-label="SUS: Flagged. See its risks">');
+    expect(r.button).toEqual({ label: 'Swap', enabled: true });
+    const paying = render({ quote: quoteOf(100), pay: thin, receive: SOL, balances: { [JUP.mint]: 1_000 } });
+    expect(paying.html).toContain('class="card-sub card-sub-split"');
+    expect(paying.html).toContain('aria-label="JUP: Low liquidity. See its risks"');
+    expect(render({ quote: quoteOf(100) }).html).not.toContain('risk-chip');
+  });
+
+  it('the picker: amber “High fee” above 5 %, “soon” for one scheduled, the plain fee under it, and “Issuer control”', () => {
+    expect(pickerFeeTag({ transferFeeBps: 800, transferFeeNextBps: null })).toEqual({ text: 'High fee 8%', high: true });
+    expect(pickerFeeTag({ transferFeeBps: 100, transferFeeNextBps: 1_000 })).toEqual({ text: '1% fee, 10% soon', high: true });
+    expect(pickerFeeTag({ transferFeeBps: 0, transferFeeNextBps: 1_000 })).toEqual({ text: '10% fee soon', high: true });
+    expect(pickerFeeTag({ transferFeeBps: 100, transferFeeNextBps: 300 })).toEqual({ text: '1% fee', high: false });
+    expect(pickerFeeTag({ transferFeeBps: 0, transferFeeNextBps: null })).toBeNull();
+    expect(pickerFeeTag(null)).toBeNull();
+    const summary = { names: ['transferFeeConfig', 'permanentDelegate'], hookProgram: null, transferFeeBps: 800, transferFeeNextBps: null, paused: false, defaultFrozen: false, permanentDelegate: true, uiMultiplier: 1, refusal: null };
+    const html = renderToStaticMarkup(<TokenSheet title="You receive" popular={[USDC, { ...OPENAI, extensions: summary }]} popularError={false} selected={USDC.mint} usdcMint={USDC_MINT} balances={null} balancesUpdating={false} onPick={() => {}} onClose={() => {}} />);
+    expect(html).toContain('<span class="row-fee warn"> · High fee 8%</span>');
+    expect(html).toContain('<span class="row-issuer"> · Issuer control</span>');
+    expect(html).not.toContain('Not supported');
   });
 });

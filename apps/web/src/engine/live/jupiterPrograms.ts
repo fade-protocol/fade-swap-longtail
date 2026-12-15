@@ -165,9 +165,11 @@ export const AMM_CPI_PROGRAMS: readonly Address[] = [
 
 /**
  * Token-2022, which CLMM-style AMMs (Raydium CLMM, Byreal) take as an account whatever the mints
- * (the recorded authority build names it). Allowed only under an ephemeral swap authority: no
- * Token-2022 account of the buyer's can then be reached, the swap's own two token programs stay
- * pinned to SPL Token, and a transfer hook's program would still have to be on the lists here.
+ * (the recorded authority build names it), and the program of a Token-2022 side since 14 December
+ * 2026. Allowed only under an ephemeral swap authority: the swap's two token programs are pinned to
+ * each side's program as the engine read its mint on chain (SPL Token when not read), no other
+ * Token-2022 account of the buyer's can be reached, and a transfer hook's program would still have
+ * to be on the lists here (the mint policy refuses a hook first).
  */
 export const AUTHORITY_ONLY_ROUTE_PROGRAMS: readonly Address[] = [address('TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb')];
 

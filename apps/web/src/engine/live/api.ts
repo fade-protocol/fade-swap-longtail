@@ -8,6 +8,11 @@
 // build needs a build-stage token for its own taker. Every answer is read again here, strictly: the Worker is a
 // second layer, the verifier decides what is signed.
 import { AccountRole, address, getBase64Encoder, isAddress, type Address, type Instruction } from '@solana/kit';
+import { extensionSummary, type ExtensionSummary } from '../token2022';
+import { auditOf } from '../jupiterTokens';
+import type { TokenAudit } from '../types';
+
+export { extensionSummary };
 import { MAX_INTERMEDIATES } from './jupiterCheck';
 
 const TIMEOUT_MS = 8_000;
@@ -76,6 +81,10 @@ export interface ApiToken {
   isVerified: boolean;
   tags: string[];
   isSus: boolean;
+  /** Jupiter's audit as the Worker served it (display only); absent from an older Worker. */
+  audit?: TokenAudit | null;
+  /** A Token-2022 mint's extensions as the Worker read them on chain (display only); null or absent when not read. */
+  extensions?: ExtensionSummary | null;
 }
 
 const finite = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -83,6 +92,7 @@ const finite = (v: unknown): number | null => (typeof v === 'number' && Number.i
 const token = (v: unknown): ApiToken | null => {
   if (!isObj(v) || typeof v.id !== 'string' || !isAddress(v.id) || typeof v.symbol !== 'string') return null;
   if (typeof v.decimals !== 'number' || !Number.isInteger(v.decimals) || v.decimals < 0 || v.decimals > 18) return null;
+  const audit = auditOf({ mintAuthorityDisabled: v.mintAuthorityDisabled, freezeAuthorityDisabled: v.freezeAuthorityDisabled, topHoldersPercentage: v.topHoldersPct }, v.holderCount);
   return {
     id: v.id,
     name: typeof v.name === 'string' ? v.name.slice(0, 64) : v.symbol,
@@ -95,6 +105,8 @@ const token = (v: unknown): ApiToken | null => {
     isVerified: v.isVerified === true,
     tags: Array.isArray(v.tags) ? v.tags.filter((t): t is string => typeof t === 'string').slice(0, 16) : [],
     isSus: v.isSus === true,
+    ...(audit ? { audit } : {}),
+    ...(extensionSummary(v.extensions) ? { extensions: extensionSummary(v.extensions) } : {}),
   };
 };
 

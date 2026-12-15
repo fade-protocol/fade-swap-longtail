@@ -6,8 +6,9 @@
 // - his USDC account loses at most the swap's amount plus the entry's cost (USDC in), or gains at
 //   least the minimum out less the cost (USDC out); with no USDC side, loses at most the cost (paid
 //   from held USDC) or gains at least the conversion's minimum out less the cost (paid by conversion);
-// - the swap's other side: its source loses at most the amount in (and the conversion's), its
-//   destination gains at least the minimum out;
+// - the swap's other side: its source loses at most the amount in (and the conversion's, and a
+//   Token-2022 input's transfer fee into the swap authority), its destination gains at least the
+//   minimum out (an amount net of any fee withheld on the way: `amount` is what he can spend);
 // - every other one loses nothing;
 // - none is closed (but his wSOL account, which the verifier holds to closing back to him), changes
 //   owner, gains a delegate, a larger delegated amount or a close authority.
@@ -56,6 +57,11 @@ export interface EffectsExpect {
    * least USDC it delivers into the buyer's USDC account, from which the entry is paid.
    */
   conversion?: { amountIn: bigint; minOut: bigint };
+  /**
+   * The transfer fee the buyer's move into the swap authority withholds (a Token-2022 input with a
+   * fee, `AuthorityPlan.moveIn.fee`): it leaves his source on top of what the swaps spend. 0 or absent otherwise.
+   */
+  sourceFee?: bigint;
   /** The network fee the composition can charge at most: base fee plus its priority fee. */
   maxFeeLamports: bigint;
   /** Accounts whose creation the buyer may pay rent for: his route accounts, his integrator record and his entry. */
@@ -115,7 +121,10 @@ const decoder = getAddressDecoder();
 
 interface TokenAccount {
   owner: Address;
+  /** What its owner can spend: a fee withheld in it is not counted here (`withheld`). */
   amount: bigint;
+  /** A Token-2022 account's transfer fee withheld (`TransferFeeAmount`), 0 without one. */
+  withheld: bigint;
   delegate: Address | null;
   delegatedAmount: bigint;
   closeAuthority: Address | null;
@@ -124,6 +133,8 @@ interface TokenAccount {
 /** A token account (legacy or Token-2022), or null. */
 export const tokenAccountOf = (s: AccountState | undefined): TokenAccount | null => {
   if (!s?.exists || (s.owner !== TOKEN_PROGRAM && s.owner !== TOKEN_2022) || s.data.length < 165) return null;
+  // a Token-2022 account with extensions says so in its account-type byte (2); a mint with extensions (1) is no token account
+  if (s.data.length > 165 && (s.owner !== TOKEN_2022 || s.data[165] !== 2)) return null;
   const v = new DataView(s.data.buffer, s.data.byteOffset, s.data.byteLength);
   const opt = (at: number) => (v.getUint32(at, true) === 1 ? decoder.decode(s.data.subarray(at + 4, at + 36)) : null);
   return {
@@ -132,7 +143,22 @@ export const tokenAccountOf = (s: AccountState | undefined): TokenAccount | null
     delegate: opt(72),
     delegatedAmount: v.getBigUint64(121, true),
     closeAuthority: opt(129),
+    withheld: withheldOf(s.data),
   };
+};
+
+/** The fee withheld in a Token-2022 account's `TransferFeeAmount` extension (type 2, a u64), 0 without it or unreadable. */
+export const withheldOf = (data: Uint8Array): bigint => {
+  if (data.length <= 166 || data[165] !== 2) return 0n;
+  const v = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  for (let at = 166; at + 4 <= data.length; ) {
+    const type = v.getUint16(at, true);
+    const length = v.getUint16(at + 2, true);
+    if (type === 0) break;
+    if (type === 2 && length === 8 && at + 12 <= data.length) return v.getBigUint64(at + 4, true);
+    at += 4 + length;
+  }
+  return 0n;
 };
 
 const lamportsOf = (s: AccountState | undefined) => (s?.exists ? s.lamports : 0n);
@@ -190,6 +216,9 @@ export const checkEffects = (addresses: readonly Address[], pre: readonly Accoun
     // an account that is not a token account and is not the buyer's SOL or Fade's: its lamports never fall
     if (!before && !after && pre[i].exists && a !== x.buyer && a !== x.wsol && !x.fadeAccounts.has(a) && lamportsOf(post[i]) < pre[i].lamports)
       return 'the swap takes lamports from an account that holds no token';
+    // the destination (not SOL) must read, after the swap, as his token account: otherwise the
+    // minimum out below is never checked, so an account that does not parse is refused, not skipped
+    if (a === x.destination && !x.outputIsSol && after?.owner !== x.buyer) return 'the swap’s destination is not the buyer’s token account after it';
     const his = before?.owner === x.buyer || after?.owner === x.buyer;
     if (!his) continue;
     if (before?.owner === x.buyer && !after && a !== x.wsol) return 'the swap closes one of the buyer’s token accounts';
@@ -204,7 +233,7 @@ export const checkEffects = (addresses: readonly Address[], pre: readonly Accoun
       const floor = x.leg === 'usdcIn' ? -(x.amountIn + x.cost) : x.leg === 'usdcOut' ? x.minOut - x.cost : (x.conversion?.minOut ?? 0n) - x.cost;
       if (delta < floor) return 'the swap moves more of the buyer’s USDC than the swap and its entry';
     } else if (a === x.source && !x.inputIsSol) {
-      if (delta < -(x.amountIn + (x.conversion?.amountIn ?? 0n))) return 'the swap spends more than the amount shown';
+      if (delta < -(x.amountIn + (x.conversion?.amountIn ?? 0n) + (x.sourceFee ?? 0n))) return 'the swap spends more than the amount shown';
     } else if (a === x.destination && !x.outputIsSol) {
       if (delta < x.minOut) return 'the swap delivers less than the minimum shown';
     } else if (delta < 0n) return 'the swap spends from another of the buyer’s token accounts';

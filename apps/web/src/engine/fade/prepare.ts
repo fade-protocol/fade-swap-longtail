@@ -9,6 +9,7 @@ import type { ShapeId } from '../rewards';
 import { verifyBudget, verifyComposed, verifyLimits, type EntryContext, type Expected } from '../verify';
 import type { FadeNetwork } from './network';
 import type { AuthorityPlan } from '../live/jupiterCheck';
+import type { TokenPrograms } from '../token2022';
 import { limitsOf, readOpenState, routePlan, type OpenState, type RouteRefusal } from './state';
 
 export const COMPUTE_UNITS = 300_000;
@@ -29,6 +30,8 @@ export interface SwapSide {
   ataMints?: readonly Address[];
   /** An ephemeral swap authority, when the swap runs under one (the live engine). */
   authority?: AuthorityPlan;
+  /** The swap's Token-2022 mints, read on chain (`token2022.ts`): their accounts are under that program. */
+  tokenPrograms?: TokenPrograms;
 }
 
 export interface PrepareOptions {
@@ -134,6 +137,7 @@ export const expectationsOf = (input: ComposeInput, o: { odds: number; side?: Sw
   wrapLamports: o.side?.wrapLamports ?? 0n,
   ataMints: [...new Set([input.usdcMint, ...(o.side?.ataMints ?? [])])],
   authority: o.side?.authority,
+  ...(o.side?.tokenPrograms ? { tokenPrograms: o.side.tokenPrograms } : {}),
 });
 
 /** Composes and runs every check the verifier makes before a wallet sees the transaction. */

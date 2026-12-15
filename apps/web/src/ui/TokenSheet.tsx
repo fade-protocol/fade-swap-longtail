@@ -1,18 +1,22 @@
 import { useEffect, useState } from 'react';
 import { engine } from '../engine';
 import type { Balances, Token } from '../engine/types';
-import { heldText, money, shortAddress } from '../format';
+import { money, pickerAmount, shortAddress } from '../format';
 import { Attribution, PickerChange, PickerPrice, usePickerMarket } from '../market/Market';
 import { Sheet } from './Sheet';
 import { TokenIcon } from './TokenIcon';
 import { UNSUPPORTED_SHORT } from './WhySheet';
-import { HELD_SHOWN, heldFirst, heldUsd, pickerSections } from './pickerOrder';
+import { pickerFeeTag } from './TokenFacts';
+import { riskTag, tokenRisks } from './tokenRisk';
+import { HELD_SHOWN, copiesSymbol, heldFirst, heldUsd, pickerSections } from './pickerOrder';
 
 interface Props {
   title: string;
   popular: Token[] | null;
   popularError: boolean;
   selected: string;
+  /** The network's USDC: it carries no risk tag. */
+  usdcMint: string;
   /** The balances to list beside each token (App's usable ones: none once a read of kept ones failed). */
   balances: Balances | null;
   /** The balances are those kept from the wallet's last visit, being read again: listed dimmed, marked as updating. */
@@ -27,10 +31,12 @@ type Search = { status: 'idle' } | { status: 'loading' } | { status: 'done'; tok
 
 const SEARCH_DELAY_MS = 250;
 
-/** A held token's value as listed: "≈ $12.30", "< $0.01" below a cent. */
-export const heldValueText = (usd: number): string => (usd < 0.01 ? '< $0.01' : `≈ $${money(usd)}`);
+const feeTag = (t: Token) => pickerFeeTag(t.extensions);
 
-export const TokenSheet = ({ title, popular, popularError, selected, balances, balancesUpdating, held = [], onPick, onClose }: Props) => {
+/** A held token's value as listed under its amount: "$12.30", "< $0.01" below a cent. */
+export const heldValueText = (usd: number): string => (usd < 0.01 ? '< $0.01' : `$${money(usd)}`);
+
+export const TokenSheet = ({ title, popular, popularError, selected, usdcMint, balances, balancesUpdating, held = [], onPick, onClose }: Props) => {
   const [query, setQuery] = useState('');
   const [allHeld, setAllHeld] = useState(false);
   const [search, setSearch] = useState<Search>({ status: 'idle' });
@@ -58,6 +64,9 @@ export const TokenSheet = ({ title, popular, popularError, selected, balances, b
   const moreHeld = sections ? sections.held.length - heldList.length : 0;
   const rest = search.status === 'done' ? heldFirst(search.tokens, balances) : (sections?.rest ?? []);
   const list = [...heldList, ...rest];
+  // a token not verified that takes the symbol of a verified one listed here or among the popular
+  // (an airdropped "USDC", say): its short address in amber, so the two are told apart at a glance
+  const known = [...list, ...(popular ?? [])];
   const market = usePickerMarket(list.map((t) => t.mint));
   const marketShown = !!market && list.some((t) => market[t.mint]);
 
@@ -68,13 +77,18 @@ export const TokenSheet = ({ title, popular, popularError, selected, balances, b
   else if (!searching && popularError) note = 'Tokens could not be loaded. Search still works.';
   else if (!searching && !popular) note = 'Loading tokens…';
 
-  // a row of the held section (`inHeld`) shows its balance's value on the right, when the token has a price
-  const row = (t: Token, inHeld: boolean) => {
-    const value = inHeld ? heldUsd(t, balances) : null;
-    // the right column: a tag, the held value, or the market's price and 24 h change
-    const priced = t.mint !== selected && t.eligible && value === null && !!market?.[t.mint];
+  // a token the wallet holds shows on the right the amount held, its value below when it has a price
+  // (as most swaps list it); the others a tag, or the market's price and 24 h change
+  const row = (t: Token) => {
+    const amount = balances?.[t.mint] ?? 0;
+    const holds = amount > 0;
+    const value = holds ? heldUsd(t, balances) : null;
+    const isSelected = t.mint === selected;
+    // a risk the token carries (D18): a small tag in place of its price (under its value when held), its sheet opens when it is picked
+    const tag = riskTag(tokenRisks(t, usdcMint));
+    const priced = !isSelected && t.eligible && !tag && !holds && !!market?.[t.mint];
     return (
-      <button key={t.mint} className={`row${t.mint === selected ? ' selected' : ''}${t.eligible ? '' : ' unsupported'}`} onClick={() => onPick(t)}>
+      <button key={t.mint} className={`row${isSelected ? ' selected' : ''}${t.eligible ? '' : ' unsupported'}`} aria-current={isSelected ? 'true' : undefined} onClick={() => onPick(t)}>
         <TokenIcon token={t} size={34} />
         <span className="row-text">
           <span className="row-title">
@@ -86,22 +100,44 @@ export const TokenSheet = ({ title, popular, popularError, selected, balances, b
             )}
           </span>
           <span className="row-sub">
-            {t.name} · {shortAddress(t.mint)}
-            {balances && (balances[t.mint] ?? 0) > 0 && (
-              <span className={balancesUpdating ? 'held updating' : 'held'} aria-busy={balancesUpdating ? 'true' : undefined} title={balancesUpdating ? 'Updating' : undefined}>
-                {` · ${heldText(balances[t.mint], t.displayDecimals)}`}
+            {t.name} ·{' '}
+            {copiesSymbol(t, known) ? (
+              <span className="row-mint warn" title={`Not the verified ${t.symbol}: check its address`}>
+                {shortAddress(t.mint)}
               </span>
+            ) : (
+              shortAddress(t.mint)
             )}
+            {/* a Token-2022 token the swap carries with its transfer fee (the Worker's read): said before it is
+                picked, amber above 5 % in force or scheduled; and its issuer's control over balances, quietly */}
+            {t.eligible && feeTag(t) && <span className={feeTag(t)!.high ? 'row-fee warn' : 'row-fee'}>{` · ${feeTag(t)!.text}`}</span>}
+            {t.eligible && t.extensions?.permanentDelegate && <span className="row-issuer">{' · Issuer control'}</span>}
             {!priced && <PickerChange point={market?.[t.mint]} />}
           </span>
           {!t.eligible && t.unsupported && <span className="row-sub warn">{UNSUPPORTED_SHORT[t.unsupported]}</span>}
         </span>
-        {t.mint === selected ? (
+        {/* a held row selected says so by its border (and to a screen reader), its amount kept in view */}
+        {holds ? (
+          <span className={balancesUpdating ? 'row-held updating' : 'row-held'} aria-busy={balancesUpdating ? 'true' : undefined} title={balancesUpdating ? 'Updating' : undefined}>
+            <span className="held">{pickerAmount(amount, t.displayDecimals)}</span>
+            {!t.eligible ? (
+              <span className="row-tag warn">Not supported</span>
+            ) : (
+              <>
+                {value !== null && <span className="row-value">{heldValueText(value)}</span>}
+                {tag && <span className={`row-tag risk-tag ${tag.tone}`}>{tag.text}</span>}
+              </>
+            )}
+            {isSelected && <span className="sr-only">Selected</span>}
+          </span>
+        ) : isSelected ? (
           <span className="row-tag">Selected</span>
         ) : !t.eligible ? (
           <span className="row-tag warn">Not supported</span>
+        ) : tag ? (
+          <span className={`row-tag risk-tag ${tag.tone}`}>{tag.text}</span>
         ) : (
-          value !== null ? <span className={balancesUpdating ? 'row-value updating' : 'row-value'}>{heldValueText(value)}</span> : priced && <PickerPrice point={market?.[t.mint]} />
+          priced && <PickerPrice point={market?.[t.mint]} />
         )}
       </button>
     );
@@ -125,14 +161,14 @@ export const TokenSheet = ({ title, popular, popularError, selected, balances, b
       {note && <p className="sheet-note">{note}</p>}
       <div className="token-list">
         {heldList.length > 0 && <h3 className="list-heading">Your tokens</h3>}
-        {heldList.map((t) => row(t, true))}
+        {heldList.map(row)}
         {moreHeld > 0 && (
           <button className="row-more" onClick={() => setAllHeld(true)}>
             Show {moreHeld} more
           </button>
         )}
         {heldList.length > 0 && rest.length > 0 && <h3 className="list-heading">Popular</h3>}
-        {rest.map((t) => row(t, false))}
+        {rest.map(row)}
       </div>
       {marketShown && <Attribution />}
     </Sheet>

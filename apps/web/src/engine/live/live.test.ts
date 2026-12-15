@@ -24,6 +24,7 @@ import { RPC_BUSY, createJupiterEngine, liveToken, proxiedRpc } from './engine';
 import { JUPITER_PROGRAM, MAX_SLIPPAGE_BPS, checkJupiterSwap, jupiterEventAuthority, jupiterProgramAuthority, readJupiterSwap } from './jupiterCheck';
 import { LOOKUP_TABLE_PROGRAM, decodeLookupTable } from './lookupTables';
 import { liveNetwork } from './network';
+import type { ExtensionSummary } from '../token2022';
 import { OK_BUILDS, PROGRAM, RECORDED_AUTHORITY_BUILDS, SOL, TOKEN_2022_BUILD, USDC, forBuyer, ix, meta, recorded, scenario, workerBuild, type Scenario } from './testing';
 
 const signers: KeyPairSigner[] = [];
@@ -374,23 +375,46 @@ describe('the mainnet configuration', () => {
 
 describe('tokens', () => {
   const t = { id: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN', name: 'Jupiter', symbol: 'JUP', icon: null, decimals: 6, usdPrice: 0.5, liquidity: 10_000_000, isVerified: true, tags: [], isSus: false };
-  it('are eligible only verified, liquid, not flagged and under SPL Token', () => {
+  const ext = (o: Partial<ExtensionSummary> = {}): ExtensionSummary => ({ names: [], hookProgram: null, transferFeeBps: 0, transferFeeNextBps: null, paused: false, defaultFrozen: false, permanentDelegate: false, uiMultiplier: 1, refusal: null, ...o });
+  it('are eligible unless the swap cannot move them: flagged, unverified or thin, under SPL Token or Token-2022 with extensions the policy allows (D18)', () => {
     expect(liveToken({ ...t, tokenProgram: TOKEN_PROGRAM }, USDC)?.eligible).toBe(true);
-    expect(liveToken({ ...t, tokenProgram: TOKEN_2022_PROGRAM }, USDC)?.eligible).toBe(false);
-    expect(liveToken({ ...t, tokenProgram: null }, USDC)?.eligible).toBe(false);
-    expect(liveToken({ ...t, tokenProgram: TOKEN_PROGRAM, isSus: true }, USDC)?.eligible).toBe(false);
-    expect(liveToken({ ...t, tokenProgram: TOKEN_PROGRAM, liquidity: 1_000 }, USDC)?.eligible).toBe(false);
+    // Token-2022: eligible unless the Worker read a refused extension; the swap reads the mint again on chain
+    expect(liveToken({ ...t, tokenProgram: TOKEN_2022_PROGRAM }, USDC)?.eligible).toBe(true);
+    expect(liveToken({ ...t, tokenProgram: TOKEN_2022_PROGRAM, extensions: ext() }, USDC)?.eligible).toBe(true);
+    expect(liveToken({ ...t, tokenProgram: TOKEN_2022_PROGRAM, extensions: ext({ refusal: 'transferHook' }) }, USDC)?.eligible).toBe(false);
+    expect(liveToken({ ...t, tokenProgram: null }, USDC)?.eligible).toBe(true);
+    // flagged, unverified or with little liquidity: swapped, the risk kept for the screen to say
+    expect(liveToken({ ...t, tokenProgram: TOKEN_PROGRAM, isSus: true }, USDC)).toMatchObject({ eligible: true, unsupported: null, flagged: true });
+    expect(liveToken({ ...t, tokenProgram: TOKEN_PROGRAM, isVerified: false }, USDC)).toMatchObject({ eligible: true, unsupported: null, verified: false });
+    expect(liveToken({ ...t, tokenProgram: TOKEN_PROGRAM, liquidity: 1_000 }, USDC)).toMatchObject({ eligible: true, unsupported: null, liquidityUsd: 1_000 });
+    expect(liveToken({ ...t, tokenProgram: TOKEN_PROGRAM, isSus: true, isVerified: false, liquidity: 0 }, USDC)?.eligible).toBe(true);
   });
 
-  it('say why they cannot carry an entry: the first rule failed, in the order Token-2022, flagged, unverified, illiquid', () => {
-    const why = (o: Partial<typeof t> & { tokenProgram: string | null }) => liveToken({ ...t, ...o }, USDC)?.unsupported;
+  it('carry Jupiter’s audit as the Worker served it, for display only', () => {
+    const audit = { mintAuthorityDisabled: false, freezeAuthorityDisabled: true, topHoldersPct: 61.5, holders: 420 };
+    expect(liveToken({ ...t, tokenProgram: TOKEN_PROGRAM, audit }, USDC)?.audit).toEqual(audit);
+    expect(liveToken({ ...t, tokenProgram: TOKEN_PROGRAM }, USDC)?.audit).toBeNull();
+  });
+
+  it('say why they cannot be swapped: a technical impossibility only, the Token-2022 extension the policy refuses', () => {
+    const why = (o: Partial<typeof t> & { tokenProgram: string | null; extensions?: ExtensionSummary | null }) => liveToken({ ...t, ...o }, USDC)?.unsupported;
     expect(why({ tokenProgram: TOKEN_PROGRAM })).toBeNull();
-    expect(why({ tokenProgram: TOKEN_2022_PROGRAM, isSus: true, isVerified: false, liquidity: 1 })).toBe('token2022');
-    expect(why({ tokenProgram: TOKEN_PROGRAM, isSus: true, isVerified: false, liquidity: 1 })).toBe('flagged');
-    expect(why({ tokenProgram: TOKEN_PROGRAM, isVerified: false, liquidity: 1 })).toBe('unverified');
-    expect(why({ tokenProgram: TOKEN_PROGRAM, liquidity: 249_999 })).toBe('illiquid');
+    expect(why({ tokenProgram: TOKEN_2022_PROGRAM })).toBeNull();
+    for (const refusal of ['transferHook', 'transferFee', 'nonTransferable', 'frozenByDefault', 'paused', 'unknownExtension'] as const)
+      expect(why({ tokenProgram: TOKEN_2022_PROGRAM, extensions: ext({ refusal }), isSus: true, isVerified: false, liquidity: 1 })).toBe(refusal);
+    // a legacy token's summary, were a Worker to send one, decides nothing
+    expect(why({ tokenProgram: TOKEN_PROGRAM, extensions: ext({ refusal: 'transferHook' }) })).toBeNull();
+    expect(why({ tokenProgram: TOKEN_2022_PROGRAM, isSus: true, isVerified: false, liquidity: 1 })).toBeNull();
+    expect(why({ tokenProgram: TOKEN_PROGRAM, isSus: true, isVerified: false, liquidity: 1 })).toBeNull();
+    expect(why({ tokenProgram: TOKEN_PROGRAM, isVerified: false, liquidity: 1 })).toBeNull();
+    expect(why({ tokenProgram: TOKEN_PROGRAM, liquidity: 249_999 })).toBeNull();
     // USDC always carries one
     expect(liveToken({ ...t, id: USDC, tokenProgram: TOKEN_2022_PROGRAM }, USDC)).toMatchObject({ eligible: true, unsupported: null });
+  });
+
+  it('carry a scaled Token-2022 token’s UI multiplier from the Worker’s summary, for display', () => {
+    expect(liveToken({ ...t, tokenProgram: TOKEN_2022_PROGRAM, extensions: ext({ uiMultiplier: 1.0042 }) }, USDC)).toMatchObject({ uiMultiplier: 1.0042, tokenProgram: TOKEN_2022_PROGRAM });
+    expect(liveToken({ ...t, tokenProgram: TOKEN_PROGRAM }, USDC)?.uiMultiplier).toBeUndefined();
   });
 });
 

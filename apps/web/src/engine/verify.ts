@@ -13,13 +13,21 @@
 // Before signing, on the composed message:
 // - the buyer pays the fee and is the only signer of every instruction;
 // - programs only from the allowlist: the compute budget (v0), the ATA program's `createIdempotent`
-//   of the buyer's own legacy SPL Token accounts, SPL Token's `syncNative` and `closeAccount` on the
-//   buyer's own wSOL account (closed to him), System `transfer` from the buyer into that account
-//   (SOL paid in, at most the swap's amount), the Memo program with the order memo, exactly one
-//   Fade `open_entry` and the network's swap leg (the pinned Jupiter program on mainnet, the devnet
-//   pool on devnet), whose own check pins its accounts and amounts. No Token-2022, no `transfer`,
-//   `approve`, `setAuthority` or close to anyone else: the only USDC that leaves the buyer goes to
-//   Fade's vault, inside `open_entry`, through the accounts derived here from Fade's program;
+//   of the buyer's own token accounts of the swap's mints, each under its mint's program (legacy
+//   SPL Token, or Token-2022 for a mint read on chain and allowed, `Expected.tokenPrograms`), SPL
+//   Token's `syncNative` and `closeAccount` on the buyer's own wSOL account (closed to him), System
+//   `transfer` from the buyer into that account (SOL paid in, at most the swap's amount), the Memo
+//   program with the order memo, exactly one Fade `open_entry` and the network's swap leg (the
+//   pinned Jupiter program on mainnet, the devnet pool on devnet), whose own check pins its accounts
+//   and amounts. Token-2022 only for the swap authority's accounts of a Token-2022 mint of the swap
+//   (closed by T to the buyer) and the buyer's move of the input into T's account (`TransferChecked`,
+//   its mint, decimals and amount the plan's; for a mint with a transfer fee, `TransferCheckedWithFee`
+//   only, its amount the least that delivers exactly what the swaps spend and its fee recomputed
+//   here), and the harvest of the fees withheld in T's accounts of a fee mint
+//   (`HarvestWithheldTokensToMint`, after the swap, before their closes, which it must precede).
+//   No other `transfer`, no `approve`, `setAuthority` or
+//   close to anyone else: the only USDC that leaves the buyer goes to Fade's vault, inside
+//   `open_entry`, through the accounts derived here from Fade's program;
 // - the leg's order: the entry before the swap when USDC is paid in, after it when USDC comes out;
 // - the entry parsed back and equal to what the screen shows: cost, table, its "1 in N", nonce,
 //   app share 0, the commit-reveal route, the buyer as integrator, payer, funder and recipient,
@@ -65,6 +73,8 @@ import { ACCOUNT_LIMIT, ASSOCIATED_TOKEN_PROGRAM, COMPUTE_BUDGET_PROGRAM, LOADED
 import { oddsOf, type RewardLevel } from './entryPlan';
 import { findAta } from './fade/state';
 import type { AuthorityPlan } from './live/jupiterCheck';
+import { feeOf, grossFor, programOf, transferFeeOf, type TokenPrograms } from './token2022';
+import { readJupiterSwap } from './live/jupiterCheck';
 
 /**
  * Lighthouse, the assertion program Phantom adds to what it signs (its transaction guards): an
@@ -126,6 +136,11 @@ export interface Expected {
    * the buyer, its accounts closed and its rest swept back to him in the same transaction.
    */
   authority?: AuthorityPlan;
+  /**
+   * The swap's Token-2022 mints, read on chain (`token2022.ts`): their accounts are created, moved
+   * and closed under Token-2022; every other mint's under the legacy SPL Token program.
+   */
+  tokenPrograms?: TokenPrograms;
 }
 
 /** The most account creations one transaction may carry (the route's own, T's and the buyer's). */
@@ -151,23 +166,30 @@ const u32At = (data: ReadonlyUint8Array, at: number) => new DataView(data.buffer
 /** SPL Token instruction tags Fade Swap's transactions may carry, on the buyer's wSOL account only. */
 const TOKEN_CLOSE_ACCOUNT = 9;
 const TOKEN_TRANSFER = 3;
+const TOKEN_TRANSFER_CHECKED = 12;
 const TOKEN_SYNC_NATIVE = 17;
+/** Token-2022's transfer fee extension (26): 1 `TransferCheckedWithFee`, 4 `HarvestWithheldTokensToMint`. */
+const TOKEN_TRANSFER_FEE_EXTENSION = 26;
+const TRANSFER_CHECKED_WITH_FEE = 1;
+const HARVEST_WITHHELD_TO_MINT = 4;
 /** System `transfer`. */
 const SYSTEM_TRANSFER = 2;
 
 /**
- * The ATA program's `createIdempotent`: only legacy SPL Token accounts of the swap's mints, each
- * owned by the one who pays for it, the buyer or his swap authority.
+ * The ATA program's `createIdempotent`: only accounts of the swap's mints, each under its mint's
+ * program (Token-2022 only for a mint read on chain as Token-2022's), each owned by the one who
+ * pays for it, the buyer or his swap authority.
  */
-const checkCreateAta = async (ix: Instruction, owners: readonly Address[], mints: readonly Address[]): Promise<string | null> => {
+const checkCreateAta = async (ix: Instruction, owners: readonly Address[], mints: readonly Address[], programs?: TokenPrograms): Promise<string | null> => {
   const a = ix.accounts ?? [];
   const data = ix.data ?? new Uint8Array();
   if (data.length !== 1 || data[0] !== 1) return 'an account instruction other than createIdempotent';
   if (a.length !== 6) return 'an account creation of an unexpected shape';
   if (!owners.includes(a[2].address) || a[0].address !== a[2].address) return 'an account created for someone other than the buyer';
-  if (a[5].address !== TOKEN_PROGRAM) return 'an account created under a token program other than SPL Token';
+  const program = programOf(programs, a[3].address);
+  if (a[5].address !== program) return program === TOKEN_PROGRAM ? 'an account created under a token program other than SPL Token' : 'an account created under a token program other than its mint’s';
   if (a[4].address !== SYSTEM_PROGRAM) return 'an account creation of an unexpected shape';
-  if (a[1].address !== (await findAta(a[2].address, a[3].address))) return 'an account created at an address that is not the buyer’s own';
+  if (a[1].address !== (await findAta(a[2].address, a[3].address, program))) return 'an account created at an address that is not the buyer’s own';
   if (!mints.includes(a[3].address)) return 'an account created for a token the swap does not use';
   return null;
 };
@@ -200,7 +222,22 @@ export const verifyComposed = async (feePayer: Address, ixs: readonly Instructio
   const wrapper = T ?? e.buyer;
   const wrapAccount = tWsol ?? wsol;
   const ataMints0 = e.ataMints ?? [e.usdcMint];
-  const tAccounts = T ? new Set(await Promise.all(ataMints0.map((m) => findAta(T, m)))) : new Set<Address>();
+  const tp = e.tokenPrograms;
+  // T's accounts of the swap's mints, each under its mint's program: closed only under that program
+  const tProgram = new Map<Address, Address>();
+  // and the mint each of them is of: a harvest names only T's accounts of its own mint
+  const tMint = new Map<Address, Address>();
+  if (T)
+    for (const m of ataMints0) {
+      const a = await findAta(T, m, programOf(tp, m));
+      tProgram.set(a, programOf(tp, m));
+      tMint.set(a, m);
+    }
+  /** T's accounts whose fees were harvested so far, and the mints harvested (once each). */
+  const harvested = new Set<Address>();
+  const harvestedMints = new Set<Address>();
+  let firstHarvestAt = -1;
+  const tAccounts = new Set(tProgram.keys());
   let tCloseAt = -1;
   let tWsolCloses = 0;
   const tClosedToBuyer = new Set<Address>();
@@ -241,44 +278,125 @@ export const verifyComposed = async (feePayer: Address, ixs: readonly Instructio
         if (u64At(data, 1) > MAX_MICRO_LAMPORTS) return no('the priority fee is above its bound');
       } else return no('an unexpected compute budget instruction');
     } else if (p === ASSOCIATED_TOKEN_PROGRAM) {
-      const why = await checkCreateAta(ix, signers, ataMints);
+      const why = await checkCreateAta(ix, signers, ataMints, tp);
       if (why) return no(why);
       if (created.has(a[1].address)) return no('an account created twice');
       if (T && a[2].address === T) tCreated.add(a[1].address);
       created.add(a[1].address);
       if (created.size > MAX_ATA_CREATES) return no('too many accounts created');
-    } else if (p === TOKEN_PROGRAM) {
-      // only unwrapping and syncing the buyer's own wSOL: every other token move is the swap's or the entry's
-      if (data.length === 1 && data[0] === TOKEN_SYNC_NATIVE && a.length === 1) {
+    } else if (p === TOKEN_PROGRAM || (p === TOKEN_2022_PROGRAM && T && tp && tp.size > 0)) {
+      // only unwrapping and syncing the buyer's own wSOL (SPL Token), closing T's accounts and the
+      // buyer's move into T's input account, each under its mint's program: every other token move
+      // is the swap's or the entry's
+      const closeOfT = (): string | null => {
+        if (tProgram.get(a[0].address) !== p) return 'an account of the swap authority closed under another program than its own';
+        // a Token-2022 account of a mint with a transfer fee: harvested before (the chain refuses the close of one with a fee withheld)
+        if (p === TOKEN_2022_PROGRAM && transferFeeOf(tp, tMint.get(a[0].address)!) !== null && !harvested.has(a[0].address)) return 'an account of the swap authority closed with fees withheld';
+        if (a[1].address === e.buyer) {
+          if (tClosedToBuyer.has(a[0].address)) return 'an account of the swap authority closed twice';
+          tClosedToBuyer.add(a[0].address);
+        }
+        // T's own accounts: closed by T, to the buyer (or, its wSOL, to T, whose rest is swept to him)
+        if (a[2].address !== T || (a[1].address !== e.buyer && !(a[0].address === tWsol && a[1].address === T))) return 'an account of the swap authority closed to someone other than the buyer';
+        if (a[0].address === tWsol) {
+          tWsolCloses++;
+          tWsolCloseAt = at;
+        }
+        // the first of T's closes: every one of them comes after the swap
+        if (tCloseAt === -1) tCloseAt = at;
+        tLastCloseAt = at;
+        return null;
+      };
+      const m = e.authority?.moveIn ?? null;
+      const moveProgram = m?.program ?? TOKEN_PROGRAM;
+      if (p === TOKEN_PROGRAM && data.length === 1 && data[0] === TOKEN_SYNC_NATIVE && a.length === 1) {
         if (wrap === 0n) return no('a wSOL sync where no SOL is paid in');
         if (a[0].address !== wrapAccount) return no('a wSOL sync of an account that is not the buyer’s');
       } else if (data.length === 1 && data[0] === TOKEN_CLOSE_ACCOUNT && a.length === 3) {
-        if (a[0].address === wsol) {
+        if (p === TOKEN_PROGRAM && a[0].address === wsol) {
           if (a[1].address !== e.buyer || a[2].address !== e.buyer) return no('a wSOL account closed to someone other than the buyer');
           closes++;
           closeAt = at;
         } else if (T && tAccounts.has(a[0].address)) {
-          if (a[1].address === e.buyer) {
-            if (tClosedToBuyer.has(a[0].address)) return no('an account of the swap authority closed twice');
-            tClosedToBuyer.add(a[0].address);
-          }
-          // T's own accounts: closed by T, to the buyer (or, its wSOL, to T, whose rest is swept to him)
-          if (a[2].address !== T || (a[1].address !== e.buyer && !(a[0].address === tWsol && a[1].address === T))) return no('an account of the swap authority closed to someone other than the buyer');
-          if (a[0].address === tWsol) {
-            tWsolCloses++;
-            tWsolCloseAt = at;
-          }
-          // the first of T's closes: every one of them comes after the swap
-          if (tCloseAt === -1) tCloseAt = at;
-          tLastCloseAt = at;
+          const why = closeOfT();
+          if (why) return no(why);
         } else return no('an account closed that is not the buyer’s wSOL account');
-      } else if (T && data.length === 9 && data[0] === TOKEN_TRANSFER && a.length === 3) {
+      } else if (T && p === TOKEN_PROGRAM && data.length === 9 && data[0] === TOKEN_TRANSFER && a.length === 3) {
         // the buyer's tokens to T's input account: the amount the swap spends, once, before it
-        const m = e.authority!.moveIn;
-        if (!m || a[0].address !== m.from || a[1].address !== m.to || a[2].address !== e.buyer || u64At(data, 1) !== m.amount || ++moves > 1)
+        if (!m || moveProgram !== TOKEN_PROGRAM || a[0].address !== m.from || a[1].address !== m.to || a[2].address !== e.buyer || u64At(data, 1) !== m.amount || ++moves > 1)
           return no('tokens moved somewhere other than the swap authority’s input account');
         moveAt = at;
-      } else return no('a token instruction other than wrapping or unwrapping the buyer’s SOL');
+      } else if (T && p === TOKEN_2022_PROGRAM && data.length === 10 && data[0] === TOKEN_TRANSFER_CHECKED && a.length === 4) {
+        // the same move of a Token-2022 input: `TransferChecked`, its mint and decimals the plan's
+        // (read on chain), the source and T's account derived under Token-2022; never for a mint
+        // with a transfer fee, whose fee must be pinned (`TransferCheckedWithFee` below)
+        if (
+          !m ||
+          moveProgram !== TOKEN_2022_PROGRAM ||
+          a[0].address !== m.from ||
+          a[1].address !== m.mint ||
+          a[2].address !== m.to ||
+          a[3].address !== e.buyer ||
+          u64At(data, 1) !== m.amount ||
+          data[9] !== m.decimals ||
+          tp!.get(m.mint!)?.decimals !== m.decimals ||
+          transferFeeOf(tp, m.mint!) !== null ||
+          m.fee !== undefined ||
+          m.from !== (await findAta(e.buyer, m.mint!, TOKEN_2022_PROGRAM)) ||
+          tProgram.get(m.to) !== TOKEN_2022_PROGRAM ||
+          ++moves > 1
+        )
+          return no('tokens moved somewhere other than the swap authority’s input account');
+        moveAt = at;
+      } else if (T && p === TOKEN_2022_PROGRAM && data.length === 19 && data[0] === TOKEN_TRANSFER_FEE_EXTENSION && data[1] === TRANSFER_CHECKED_WITH_FEE && a.length === 4) {
+        // the move of a Token-2022 input with a transfer fee: `TransferCheckedWithFee`, its mint and
+        // decimals the plan's (read on chain), the source the buyer's own account and the
+        // destination T's, both derived under Token-2022; its fee recomputed from the fee in force
+        // read with the mints, and its amount the least that delivers exactly what the swaps spend
+        // (`net`, held to their amounts once they are read below): nothing more leaves the buyer
+        // than the swap and the token's own fee into T
+        const fee = m?.mint ? transferFeeOf(tp, m.mint) : null;
+        const amount = u64At(data, 2);
+        if (
+          !m ||
+          !fee ||
+          m.net === undefined ||
+          moveProgram !== TOKEN_2022_PROGRAM ||
+          a[0].address !== m.from ||
+          a[1].address !== m.mint ||
+          a[2].address !== m.to ||
+          a[3].address !== e.buyer ||
+          amount !== m.amount ||
+          amount !== grossFor(m.net, fee) ||
+          data[10] !== m.decimals ||
+          tp!.get(m.mint!)?.decimals !== m.decimals ||
+          u64At(data, 11) !== feeOf(amount, fee) ||
+          m.fee !== feeOf(amount, fee) ||
+          m.from !== (await findAta(e.buyer, m.mint!, TOKEN_2022_PROGRAM)) ||
+          tProgram.get(m.to) !== TOKEN_2022_PROGRAM ||
+          ++moves > 1
+        )
+          return no('tokens moved somewhere other than the swap authority’s input account, or with another fee than the token’s');
+        moveAt = at;
+      } else if (T && p === TOKEN_2022_PROGRAM && data.length === 2 && data[0] === TOKEN_TRANSFER_FEE_EXTENSION && data[1] === HARVEST_WITHHELD_TO_MINT) {
+        // the fees withheld in T's accounts of a fee mint moved to that mint: the mint (one with a
+        // transfer fee, read on chain), then only T's own accounts of it, each once, no signer, at
+        // most one harvest per mint, after the swap (checked below) and before their closes
+        const mint = a[0]?.address;
+        if (!mint || transferFeeOf(tp, mint) === null || a.length < 2) return no('a harvest of a token without a transfer fee');
+        if (a.some((x) => isSignerRole(x.role))) return no('a harvest that asks a signature');
+        if (harvestedMints.has(mint)) return no('a token’s fees harvested twice');
+        const named = new Set<Address>();
+        for (const x of a.slice(1)) {
+          if (tMint.get(x.address) !== mint || tProgram.get(x.address) !== TOKEN_2022_PROGRAM) return no('a harvest of an account that is not the swap authority’s');
+          if (named.has(x.address) || harvested.has(x.address)) return no('an account harvested twice');
+          if (tClosedToBuyer.has(x.address)) return no('a harvest after the account’s close');
+          named.add(x.address);
+        }
+        harvestedMints.add(mint);
+        for (const x of named) harvested.add(x);
+        if (firstHarvestAt === -1) firstHarvestAt = at;
+      } else return no(p === TOKEN_PROGRAM ? 'a token instruction other than wrapping or unwrapping the buyer’s SOL' : 'a Token-2022 instruction other than the swap authority’s');
     } else if (p === SYSTEM_PROGRAM) {
       if (data.length !== 12 || u32At(data, 0) !== SYSTEM_TRANSFER || a.length !== 2) return no('a System instruction other than wrapping SOL');
       const [from, to] = [a[0].address, a[1].address];
@@ -318,6 +436,20 @@ export const verifyComposed = async (feePayer: Address, ixs: readonly Instructio
   if (T) {
     if (tWsolNamed && tWsolCloses !== 1) return no('the swap authority’s wSOL account is not closed');
     if (e.authority!.moveIn && (moves !== 1 || moveAt > firstSwapAt)) return no('the swap authority does not receive the amount before the swap');
+    // what reaches T is exactly what the swaps spend: the net of a fee move, the amount of any other
+    const m = e.authority!.moveIn;
+    if (m) {
+      let spent = 0n;
+      for (const ix of ixs)
+        if (e.swapPrograms.includes(ix.programAddress)) {
+          const s = readJupiterSwap(new Uint8Array(ix.data ?? []));
+          if (!s) return no('the swap’s amount cannot be read');
+          spent += s.amountIn;
+        }
+      if ((m.net ?? m.amount) !== spent || (m.fee === undefined && m.amount !== spent)) return no('the swap authority receives another amount than the swaps spend');
+    }
+    if (firstHarvestAt !== -1 && firstHarvestAt < swapAt) return no('a harvest before the swap');
+
     if (tCloseAt !== -1 && tCloseAt < swapAt) return no('an account of the swap authority closed before the swap');
     if (!e.authority!.probe) {
       if (sweeps !== 1) return no('the swap authority’s rest is not swept back to the buyer');

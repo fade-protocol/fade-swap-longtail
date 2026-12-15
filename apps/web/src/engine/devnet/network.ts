@@ -23,6 +23,8 @@ export const DEVNET = {
   rpcUrl: (import.meta.env?.VITE_DEVNET_RPC_URL as string | undefined) || 'https://api.devnet.solana.com',
   /** Fade's devnet keeper API: the wallet history (open to any origin). */
   apiUrl: 'https://api.fade.finance',
+  /** Fade's devnet index: the wallet's points (engine/points.ts; open to any origin). */
+  indexUrl: 'https://index.fade.finance',
   /**
    * The keeper routes that answer Fade's own origins only (the faucet), reached through the dev
    * server's proxy (vite.config.ts) in `pnpm dev:devnet`.

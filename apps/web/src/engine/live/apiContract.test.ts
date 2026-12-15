@@ -78,6 +78,10 @@ describe('tokens and prices', () => {
         isVerified: r.isVerified === true,
         tags: r.tags ?? [],
         isSus: r.isSus === true,
+        // Jupiter's audit, for the risk sheet only (D18): present when the Worker knows any of it
+        ...([r.mintAuthorityDisabled, r.freezeAuthorityDisabled, r.topHoldersPct, r.holderCount].some((v) => v !== null && v !== undefined)
+          ? { audit: { mintAuthorityDisabled: r.mintAuthorityDisabled ?? null, freezeAuthorityDisabled: r.freezeAuthorityDisabled ?? null, topHoldersPct: r.topHoldersPct ?? null, holders: r.holderCount ?? null } }
+          : {}),
       });
     });
     expect(seen).toEqual(['/v1/tokens/top?category=toporganicscore&interval=24h&limit=50', `/v1/tokens/search?query=${encodeURIComponent(`${W.USDC},${W.SOL}`)}`]);

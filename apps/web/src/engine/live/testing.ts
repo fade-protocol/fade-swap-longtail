@@ -12,6 +12,22 @@ import type { Expected } from '../verify';
 import { parseBuild, type ApiBuild } from './api';
 import { decodeRent, type AccountState, type Rent } from './effects';
 import { authoritySide, jupiterSide, readJupiterSwap } from './jupiterCheck';
+import { TOKEN_2022_PROGRAM, TOKEN_PROGRAM, epochOfClock, parseMint, programOf, tokenProgramsOf, type MintInfo, type TokenPrograms } from '../token2022';
+
+/** Mints read read-only on mainnet on 14 December 2026 (fixtures/token2022/mints.json): Token-2022 ones and USDC. */
+const mintFixture = JSON.parse(readFileSync(new URL('./fixtures/token2022/mints.json', import.meta.url), 'utf8')) as { accounts: Record<string, { symbol: string; owner: string; data: string }>; clock: { owner: string; data: string } };
+/** The Clock sysvar read with the mints (epoch 1114): which transfer fee is in force. */
+export const RECORDED_CLOCK_DATA = Uint8Array.from(atob(mintFixture.clock.data), (c) => c.charCodeAt(0));
+export const RECORDED_EPOCH = epochOfClock(RECORDED_CLOCK_DATA)!;
+export const RECORDED_MINT_DATA: Readonly<Record<string, { symbol: string; owner: string; data: Uint8Array }>> = Object.fromEntries(
+  Object.entries(mintFixture.accounts).map(([m, a]) => [m, { symbol: a.symbol, owner: a.owner, data: Uint8Array.from(atob(a.data), (c) => c.charCodeAt(0)) }]),
+);
+/** The recorded mints, parsed, by symbol. */
+export const RECORDED_MINTS: Readonly<Record<string, MintInfo>> = Object.fromEntries(
+  Object.entries(RECORDED_MINT_DATA).map(([m, a]) => [a.symbol, parseMint(address(m), a.owner, a.data)!]),
+);
+/** The recorded Token-2022 mints' programs, as the live engine gives them once read on chain. */
+export const RECORDED_TOKEN_PROGRAMS: TokenPrograms = tokenProgramsOf(Object.values(RECORDED_MINTS), RECORDED_EPOCH);
 
 /** Fade's default reveal fee (`cr_settle_lamports`), lamports. */
 export const REVEAL_FEE = 10_000n;
@@ -151,7 +167,7 @@ export const AUTHORITY_BUILDS = [...RECORDED_AUTHORITY_BUILDS, ...OK_BUILDS.filt
  * override, the shared route's destination) the buyer's account. The authority build was recorded
  * that way (taker a fresh address, `destinationTokenAccount` the fixtures' buyer's JUP account).
  */
-export const forAuthority = async (name: string, T: Address, buyer: Address): Promise<Body> => {
+export const forAuthority = async (name: string, T: Address, buyer: Address, tp?: TokenPrograms): Promise<Body> => {
   const raw = recorded(name);
   // recorded under an authority: the request named the destination (the authority builds, M4's)
   const underAuthority = new URL(recordedRequest(name)).searchParams.has('destinationTokenAccount');
@@ -161,9 +177,11 @@ export const forAuthority = async (name: string, T: Address, buyer: Address): Pr
   const mints = new Set<string>([raw.inputMint, raw.outputMint, SOL, USDC, ...setup.filter((i) => i.programId.startsWith('AToken')).map((i) => i.accounts[3].pubkey)]);
   // the destination the recording asked for (an arbitrary address standing for a buyer's account)
   const recordedDest = new URL(recordedRequest(name)).searchParams.get('destinationTokenAccount') ?? '';
-  const dest = await findAta(buyer, address(raw.outputMint));
+  const dest = await findAta(buyer, address(raw.outputMint), programOf(tp, address(raw.outputMint)));
   if (underAuthority) text = text.replaceAll(`"${recordedDest}"`, `"${dest}"`);
-  for (const m of mints) text = text.replaceAll(`"${await findAta(address(recordedTaker), address(m))}"`, `"${await findAta(T, address(m))}"`);
+  // the taker's accounts under either program become T's under the same one
+  for (const m of mints)
+    for (const program of [TOKEN_PROGRAM, TOKEN_2022_PROGRAM]) text = text.replaceAll(`"${await findAta(address(recordedTaker), address(m), program)}"`, `"${await findAta(T, address(m), program)}"`);
   const body = JSON.parse(text.replaceAll(`"${recordedTaker}"`, `"${T}"`)) as Body;
   if (!underAuthority) {
     // route_v2's destination override slot (7) or the shared route's destination (5): the buyer's
@@ -184,9 +202,9 @@ export const authorityScenario = async (
   name: string,
   buyer: Address,
   T: Address,
-  o: { shape?: ShapeId; sweep?: bigint; rent?: Rent | null; probe?: boolean } = {},
+  o: { shape?: ShapeId; sweep?: bigint; rent?: Rent | null; probe?: boolean; tokenPrograms?: TokenPrograms } = {},
 ): Promise<AuthorityScenario> => {
-  const body = await forAuthority(name, T, buyer);
+  const body = await forAuthority(name, T, buyer, o.tokenPrograms);
   const inputMint = address(body.inputMint);
   const outputMint = address(body.outputMint);
   const amountIn = BigInt(body.inAmount);
@@ -197,7 +215,23 @@ export const authorityScenario = async (
   const value = leg === 'usdcIn' ? amountIn : jup.minOut;
   const table = tableFor(shapeById(o.shape ?? 'quarter'), 300n);
   const buyerUsdc = await findAta(buyer, USDC);
-  const side = await authoritySide(build, { leg, buyer, authority: T, inputMint, outputMint, amountIn, shownMinOut: jup.minOut, usdcMint: USDC, knownMints: KNOWN_MINTS, sweepLamports: o.sweep, rent: o.rent === undefined ? MAINNET_RENT : o.rent, probe: o.probe });
+  // the swap's Token-2022 mints only, as the engine reads them (its two sides)
+  const tokenPrograms = o.tokenPrograms ? new Map([...o.tokenPrograms].filter(([m]) => m === inputMint || m === outputMint)) : undefined;
+  const side = await authoritySide(build, {
+    leg,
+    buyer,
+    authority: T,
+    inputMint,
+    outputMint,
+    amountIn,
+    shownMinOut: jup.minOut,
+    usdcMint: USDC,
+    knownMints: KNOWN_MINTS,
+    sweepLamports: o.sweep,
+    rent: o.rent === undefined ? MAINNET_RENT : o.rent,
+    probe: o.probe,
+    ...(tokenPrograms?.size ? { tokenPrograms } : {}),
+  });
   const { swap, createAccounts } = await side.build(buyer);
   const input: ComposeInput = {
     programAddress: PROGRAM,
@@ -223,7 +257,7 @@ export const authorityScenario = async (
     microLamports: 10_000n,
     lookupTables: body.transactionVersion === 0 ? (body.addressesByLookupTableAddress as LookupTables) : undefined,
   };
-  return { input, expected: expectationsOf(input, { odds: oddsOf(table), side }), build, buyerUsdc, wsol: await findAta(buyer, SOL), T, destination: await findAta(buyer, outputMint), side };
+  return { input, expected: expectationsOf(input, { odds: oddsOf(table), side }), build, buyerUsdc, wsol: await findAta(buyer, SOL), T, destination: await findAta(buyer, outputMint, programOf(tokenPrograms, outputMint)), side };
 };
 
 export const meta = (a: Address, role: AccountRole = AccountRole.WRITABLE) => ({ address: a, role });

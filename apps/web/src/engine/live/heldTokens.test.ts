@@ -122,7 +122,7 @@ describe('the tokens the wallet holds (live engine `heldTokens`)', () => {
   it('shows a held token only when it is verified and not flagged', () => {
     const base = { mint: JUP, symbol: 'X', name: 'X', decimals: 6, displayDecimals: 2, logo: 'x.png', usdPrice: 1, liquidityUsd: null, verified: true, eligible: true };
     expect(heldShown(base)).toBe(base);
-    expect(heldShown({ ...base, unsupported: 'flagged' })).toBeNull();
+    expect(heldShown({ ...base, flagged: true })).toBeNull();
     expect(heldShown({ ...base, verified: false, usdPrice: null })).toBeNull();
     expect(heldShown({ ...base, verified: false })).toBeNull();
   });

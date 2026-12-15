@@ -131,3 +131,19 @@ describe('MAX paying SOL, tapped before the quote that says the SOL needed', () 
     expect(maxAgain('1.79', SOL, solQuote(1.79, 0.014), fromQuote)).toBeNull();
   });
 });
+
+describe('MAX paying a token with a transfer fee (Token-2022 phase 2)', () => {
+  const OPENAI = { mint: 'PreweJYECqtQwBtpxHL171nL2K6umo692gTm7Q3rpgF', decimals: 9, displayDecimals: 4, usdPrice: 1 };
+
+  it('fills what the balance pays for once the fee is taken on top, never the balance itself', () => {
+    // 100 held at 1 %: the move of the amount grossed up never passes the holding
+    const m = max({ pay: OPENAI, balance: 100, usdcHeld: 1_000, payFeeBps: 100 });
+    expect(m).toBe(99);
+    const amount = BigInt(Math.round(m * 1e9));
+    const gross = (amount * 10_000n + 9_899n) / 9_900n;
+    expect(gross).toBeLessThanOrEqual(100n * 10n ** 9n);
+    // no fee: the balance
+    expect(max({ pay: OPENAI, balance: 100, usdcHeld: 1_000 })).toBe(100);
+    expect(max({ pay: OPENAI, balance: 100, usdcHeld: 1_000, payFeeBps: 0 })).toBe(100);
+  });
+});

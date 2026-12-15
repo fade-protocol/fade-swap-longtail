@@ -504,7 +504,7 @@ test.describe('the swap screen without waits (10 December 2026)', () => {
     const { usdcRow, pick } = await solToBonk(page);
     // the token sheet lists none of it: the 777 USDC kept are not his balance
     await expect(usdcRow).not.toContainText('777');
-    await expect(usdcRow.locator('.held')).toHaveCount(0);
+    await expect(usdcRow.locator('.row-held')).toHaveCount(0);
     const paidWith = await pick();
     await expect(line).toHaveText('Balance unavailableRetry');
     // as the swap asks for it (App `entryPaidBy`): by a conversion, not from the USDC kept
@@ -518,8 +518,10 @@ test.describe('the swap screen without waits (10 December 2026)', () => {
     const world = await returningWithoutUsdc(page, async (p, owner) => (release = await holdReads(p, owner)));
     await expect(page.locator('.balance')).toHaveAttribute('aria-busy', 'true');
     const { usdcRow, pick } = await solToBonk(page);
-    const held = usdcRow.locator('.held');
-    await expect(held).toHaveText('· 777.00');
+    // on the right, the amount kept over its value, the column dimmed and marked as updating
+    const held = usdcRow.locator('.row-held');
+    await expect(held.locator('.held')).toHaveText('777');
+    await expect(held.locator('.row-value')).toHaveText('$777.00');
     await expect(held).toHaveAttribute('aria-busy', 'true');
     const paidWith = await pick();
     await expect(paidWith).toContainText('USDC in your wallet');

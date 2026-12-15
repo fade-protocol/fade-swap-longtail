@@ -24,9 +24,9 @@ describe('the market module is display only', () => {
     expect(importers.map((f) => relative(src, f))).toEqual([]);
   });
 
-  it('only the swap screen and the token picker use it', () => {
+  it('only the swap screen, the token picker and a token’s risk sheet use it (D18: the sheet opens on Jupiter’s data, market data only adds rows)', () => {
     const users = files(src).filter((f) => !f.includes(`${join(src, 'market')}/`) && /from ['"][^'"]*\/market\//.test(readFileSync(f, 'utf8')));
-    expect(users.map((f) => relative(src, f)).sort()).toEqual(['ui/SwapScreen.tsx', 'ui/TokenSheet.tsx']);
+    expect(users.map((f) => relative(src, f)).sort()).toEqual(['ui/RiskSheet.tsx', 'ui/SwapScreen.tsx', 'ui/TokenSheet.tsx', 'ui/tokenRisk.test.tsx', 'ui/tokenRisk.ts']);
   });
 
   it('stays in src/market: no file outside it reads the Worker’s market routes', () => {

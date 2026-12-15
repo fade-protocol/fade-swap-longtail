@@ -18,6 +18,7 @@ import {
 import { TOKEN_PROGRAM, selfIntegratedAddresses } from '@swapback/fade';
 import { compose, createAtaIdempotent } from '../compose';
 import { findAta } from '../fade/state';
+import { TOKEN_2022_PROGRAM } from '../token2022';
 import { networkFeeOf, verifyComposed, verifySigned } from '../verify';
 import { RENT_SYSVAR, rentExempt, type AccountState } from './effects';
 import { signAsAuthority } from '../authority';
@@ -84,7 +85,7 @@ const ATA_RENT = 2_039_280n;
  * one more writable account in the swap (LEFT) that `edit` may fill, and the fee taken as two
  * signatures and the priority fee.
  */
-const authorityWorld = async (name: string, edit: (w: { after: Map<Address, AccountState>; before: Map<Address, AccountState>; T: Address; buyer: Address; amountIn: bigint; fund: bigint }) => void = () => {}) => {
+const authorityWorld = async (name: string, edit: (w: { after: Map<Address, AccountState>; before: Map<Address, AccountState>; T: Address; buyer: Address; amountIn: bigint; fund: bigint; closes: readonly Address[] }) => void = () => {}) => {
   const buyer = (await generateKeyPairSigner()).address;
   const T = (await generateKeyPairSigner()).address;
   const s = await authorityScenario(name, buyer, T);
@@ -116,7 +117,7 @@ const authorityWorld = async (name: string, edit: (w: { after: Map<Address, Acco
   // T spent the SOL paid in on its wrap; its accounts' rent went to them and back to the buyer
   after.set(T, plain(fund - (inputMint === SOL ? jup.amountIn : 0n)));
   after.set(buyer, plain(buyerSol));
-  edit({ after, before, T, buyer, amountIn: jup.amountIn, fund });
+  edit({ after, before, T, buyer, amountIn: jup.amountIn, fund, closes: s.side.authority!.closes });
   const r = await preflight(fakeRpc(before, after, new Set(RECORDED_PROGRAMS)).rpc, {
     buyer,
     program: PROGRAM,
@@ -187,3 +188,32 @@ void RENT_SYSVAR;
 void enc;
 void ({} as Instruction | undefined);
 void TOKEN_PROGRAM;
+
+describe('a fee withheld in an account of the swap authority (Token-2022 phase 2)', () => {
+  /** T's account of a fee token, empty, with `withheld` in its TransferFeeAmount. */
+  const tFeeAccount = (owner: Address, withheld: bigint): AccountState => {
+    const d = new Uint8Array(178);
+    d.set(enc.encode(addr(44)), 0);
+    d.set(enc.encode(owner), 32);
+    d[108] = 1;
+    d[165] = 2;
+    const v = new DataView(d.buffer);
+    v.setUint16(166, 2, true);
+    v.setUint16(168, 8, true);
+    v.setBigUint64(170, withheld, true);
+    return { exists: true, owner: TOKEN_2022_PROGRAM, lamports: ATA_RENT, data: d };
+  };
+  /** One of T's closes left open after the swap as an empty fee-token account, its rent out of T's funding. */
+  const run = async (withheld: bigint) =>
+    (
+      await authorityWorld('build-usdc-jup-authority-v1', ({ after, T, fund, closes }) => {
+        after.set(closes[0], tFeeAccount(T, withheld));
+        after.set(T, plain(fund - ATA_RENT));
+      })
+    ).r;
+
+  it('passes empty with nothing withheld, and is refused at the probe with a fee withheld (its close would fail)', async () => {
+    expect(await run(0n)).toMatchObject({ ok: true });
+    expect(await run(1n)).toEqual({ ok: false, reason: 'the swap leaves a fee withheld in an account of the swap authority' });
+  });
+});

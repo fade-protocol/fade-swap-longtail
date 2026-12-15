@@ -1,12 +1,14 @@
 import { oddsText } from '../format';
 import { readJson, writeJson } from '../storage';
-import { REWARD_CAP_USDC, SHAPES, pointsFor, shapeById, type ShapeId } from './rewards';
-import { BASE_FLOOR_BPS, BASE_PROTOCOL_SHARE_BPS, planEntry, toBase, usdc, type EntryLimits } from './entryPlan';
+import { REWARD_CAP_USDC, SHAPES, shapeById, type ShapeId } from './rewards';
+import { BASE_FLOOR_BPS, BASE_PROTOCOL_SHARE_BPS, costOfValue, planEntry, toBase, usdc, type EntryLimits } from './entryPlan';
+import { entryPointsFor, sumPoints } from './points';
 import { getSimSettings } from './simSettings';
 import { unsupportedRefusal } from './states';
 import { jupiterQuote } from './jupiterQuote';
 import { INITIAL_PAY, INITIAL_RECEIVE, SOL_MINT, USDC_MINT, byMints, popularTokens, searchTokens } from './jupiterTokens';
-import type { Balances, HistoryEntry, Quote, RecentReward, SwapEngine, SwapPhase, SwapResult } from './types';
+import type { Balances, EntryPoints, HistoryEntry, Quote, RecentReward, SwapEngine, SwapPhase, SwapResult, Token } from './types';
+import { TOKEN_2022_PROGRAM, type MintRefusal } from './token2022';
 
 const STARTING_BALANCES: Balances = {
   [USDC_MINT]: 250,
@@ -32,6 +34,47 @@ const SIM_LIMITS: EntryLimits = {
   protocolShareBps: BASE_PROTOCOL_SHARE_BPS,
   minCost: 10_000n,
   maxCost: Object.fromEntries(SHAPES.map((s) => [s.id, toBase((REWARD_CAP_USDC / s.share) * 0.01)])) as EntryLimits['maxCost'],
+};
+
+/** A simulated entry's points: the ones it was recorded with, else (a record from before 14 December 2026) its swap's at the base tier. */
+const simPoints = (e: HistoryEntry): EntryPoints | null => {
+  if (e.outcome === 'returned') return null;
+  const kept = e.points as unknown;
+  if (kept && typeof kept === 'object' && typeof (kept as EntryPoints).value === 'string') return kept as EntryPoints;
+  return { ...entryPointsFor(costOfValue(toBase(e.swapUsd)), BASE_PROTOCOL_SHARE_BPS), pending: false };
+};
+
+/**
+ * Token-2022 features the simulation gives a token, by mint (a transfer fee in force and scheduled, a
+ * permanent delegate): for the e2e suite and a local look at the screen's warnings. Never set by the
+ * app; the live engine reads them from the mint on chain.
+ */
+export const SIM_TOKEN2022_KEY = 'swapback.sim.token2022';
+export interface SimToken2022 {
+  transferFeeBps?: number;
+  transferFeeNextBps?: number | null;
+  /** The per-transfer cap, token units (none when absent). */
+  transferFeeMax?: number;
+  /** No fee authority: no one can change the fee any more. */
+  transferFeeFixed?: boolean;
+  permanentDelegate?: boolean;
+  /** A technical impossibility the policy refuses (an active transfer hook, paused…): the token is not supported. */
+  refusal?: MintRefusal;
+}
+const simFeatures = (mint: string): SimToken2022 | null => readJson<Record<string, SimToken2022>>(SIM_TOKEN2022_KEY, {})[mint] ?? null;
+/** A token with the features the simulation gives it, as the Worker's summary would say them. */
+const withFeatures = (t: Token): Token => {
+  const f = simFeatures(t.mint);
+  if (!f) return t;
+  const names = [...((f.transferFeeBps ?? 0) > 0 || f.transferFeeNextBps ? ['transferFeeConfig'] : []), ...(f.permanentDelegate ? ['permanentDelegate'] : [])];
+  const refusal = f.refusal ?? null;
+  return {
+    ...t,
+    tokenProgram: TOKEN_2022_PROGRAM,
+    eligible: refusal === null && t.eligible,
+    unsupported: refusal ?? t.unsupported ?? null,
+    extensions: { names, hookProgram: null, transferFeeBps: f.transferFeeBps ?? 0, transferFeeNextBps: f.transferFeeNextBps ?? null, paused: refusal === 'paused', defaultFrozen: false, permanentDelegate: !!f.permanentDelegate, uiMultiplier: 1, refusal },
+  };
 };
 
 const balancesKey = (owner: string) => `swapback.sim.balances.v2.${owner}`;
@@ -70,13 +113,13 @@ export const createSimulatedEngine = (): SwapEngine => {
 
     initialPair: [INITIAL_PAY, INITIAL_RECEIVE],
 
-    popularTokens,
+    popularTokens: async () => (await popularTokens()).map(withFeatures),
 
-    searchTokens,
+    searchTokens: async (query) => (await searchTokens(query)).map(withFeatures),
 
     refreshTokens: async (tokens) => {
       const fresh = await byMints(tokens.map((t) => t.mint));
-      return tokens.map((t) => fresh.find((f) => f.mint === t.mint) ?? t);
+      return tokens.map((t) => withFeatures(fresh.find((f) => f.mint === t.mint) ?? t));
     },
 
     balances: async (owner) => {
@@ -89,20 +132,49 @@ export const createSimulatedEngine = (): SwapEngine => {
     },
 
     quote: async (pay, receive, inAmount) => {
-      // the live rule (engine/live/engine.ts): every side that is not USDC carries the entry's rules
+      // the live rule (engine/live/engine.ts): only a token the swap cannot move is refused (D18)
       for (const [t, side] of [[pay, 'pay'], [receive, 'receive']] as const) if (t.mint !== USDC_MINT && !t.eligible) throw unsupportedRefusal(t, side);
       if (!pay.usdPrice || !receive.usdPrice) return null;
       const usd = pay.mint === USDC_MINT ? inAmount : inAmount * pay.usdPrice;
       const estimatedOut = usd / receive.usdPrice;
       const live = await jupiterQuote(pay, receive, inAmount, SLIPPAGE_BPS).catch(() => null);
-      const outAmount = live?.outAmount ?? estimatedOut;
+      // a token the simulation gives a transfer fee: paid with, its fee on top of the amount and again
+      // on its move into the market; received, withheld on its way to the wallet (the live engine's shape)
+      const payF = simFeatures(pay.mint);
+      const receiveF = simFeatures(receive.mint);
+      const payBps = payF?.transferFeeBps ?? 0;
+      const receiveBps = receiveF?.transferFeeBps ?? 0;
+      const capOf = (f: SimToken2022 | null) => f?.transferFeeMax ?? Infinity;
+      // the fee on the move into the swap, on top of the amount (at most the cap), and again on the
+      // move into the market; received, the fee withheld on the way to the wallet (at most the cap)
+      const payOnTop = payBps > 0 ? Math.min((inAmount * payBps) / (10_000 - payBps), capOf(payF)) : 0;
+      const payIntoMarket = payBps > 0 ? Math.min((inAmount * payBps) / 10_000, capOf(payF)) : 0;
+      const gross = inAmount > 0 ? ((live?.outAmount ?? estimatedOut) * (inAmount - payIntoMarket)) / inAmount : (live?.outAmount ?? estimatedOut);
+      const receiveFee = receiveBps > 0 ? Math.min((gross * receiveBps) / 10_000, capOf(receiveF)) : 0;
+      const outAmount = gross - receiveFee;
+      const kept = (live?.outAmount ?? estimatedOut) > 0 ? outAmount / (live?.outAmount ?? estimatedOut) : 1;
+      const next = (f: SimToken2022 | null, bps: number) => ({
+        ...(f?.transferFeeNextBps != null && f.transferFeeNextBps !== bps ? { nextBps: f.transferFeeNextBps } : {}),
+        ...(f?.transferFeeFixed ? { fixed: true } : {}),
+      });
+      const hasFee = (f: SimToken2022 | null) => !!f && ((f.transferFeeBps ?? 0) > 0 || !!f.transferFeeNextBps);
+      const transferFee =
+        hasFee(payF) || hasFee(receiveF)
+          ? {
+              ...(hasFee(payF) ? { pay: { bps: payBps, max: (1n << 64n) - 1n, maxAmount: payF?.transferFeeMax ?? 1e18, amount: payOnTop, ...next(payF, payBps) } } : {}),
+              ...(hasFee(receiveF) ? { receive: { bps: receiveBps, ...(receiveF?.transferFeeMax !== undefined ? { maxAmount: receiveF.transferFeeMax } : {}), amount: receiveFee, ...next(receiveF, receiveBps) } } : {}),
+            }
+          : null;
+      const permanentDelegate = payF?.permanentDelegate || receiveF?.permanentDelegate ? { pay: !!payF?.permanentDelegate, receive: !!receiveF?.permanentDelegate } : null;
       return {
+        ...(transferFee ? { transferFee, debit: inAmount + payOnTop } : {}),
+        ...(permanentDelegate ? { permanentDelegate } : {}),
         pay,
         receive,
         inAmount,
         outAmount,
         outUsd: outAmount * receive.usdPrice,
-        minOut: live?.minOut ?? estimatedOut * (1 - SLIPPAGE_BPS / 10_000),
+        minOut: (live?.minOut ?? estimatedOut * (1 - SLIPPAGE_BPS / 10_000)) * kept,
         slippageBps: SLIPPAGE_BPS,
         priceImpactPct: live?.priceImpactPct ?? null,
         networkFeeSol: NETWORK_FEE_SOL_ESTIMATE,
@@ -148,7 +220,8 @@ export const createSimulatedEngine = (): SwapEngine => {
         writeJson(RECENT_KEY, [entry, ...recent].slice(0, RECENT_LIMIT));
       }
 
-      const points = pointsFor(usdc(plan.covered), shape);
+      // the entry's protocol share as points, as Fade's index would count it: a simulated result is known at once
+      const points: EntryPoints = { ...entryPointsFor(plan.cost, BASE_PROTOCOL_SHARE_BPS), pending: false };
       const record: HistoryEntry = {
         id: crypto.randomUUID(),
         at: Date.now(),
@@ -188,7 +261,7 @@ export const createSimulatedEngine = (): SwapEngine => {
     history: async (owner, cursor, filter) => {
       const all = readJson<HistoryEntry[]>(historyKey(owner), [])
         .filter((e) => e.outcome === 'cameBack' || e.outcome === 'didNotComeBack' || e.outcome === 'returned' || e.outcome === 'pending')
-        .map((e) => ({ ...e, legsKnown: true, points: pointsFor(e.swapUsd, shapeById(e.shape)) }));
+        .map((e) => ({ ...e, legsKnown: true, points: simPoints(e) }));
       const shown = filter === 'rewarded' ? all.filter((e) => e.outcome === 'cameBack') : all;
       const start = cursor ?? 0;
       const end = start + HISTORY_PAGE;
@@ -198,7 +271,7 @@ export const createSimulatedEngine = (): SwapEngine => {
           swaps: all.length,
           cameBackUsdc: all.reduce((sum, e) => sum + e.rewardUsdc, 0),
           swappedUsd: all.reduce((sum, e) => sum + e.swapUsd, 0),
-          points: all.reduce((sum, e) => sum + e.points, 0),
+          points: sumPoints(all.map((e) => e.points?.value ?? '0.00')),
         },
         next: end < shown.length ? end : null,
       };

@@ -1964,11 +1964,11 @@
     },
     "final": {
       "accounts": 51,
-      "bytes": 2110,
+      "bytes": 2144,
       "byteLimit": 4096
     },
-    "fits": false,
-    "reason": "an account created under a token program other than SPL Token"
+    "fits": true,
+    "reason": null
   },
   {
     "name": "usdc-ray-10-ma40",

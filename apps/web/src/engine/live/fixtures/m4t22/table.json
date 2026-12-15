@@ -1,0 +1,358 @@
+[
+  {
+    "name": "openai-usdc-50-ma40",
+    "pair": "OPENAI to USDC",
+    "usd": 50,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Meteora DLMM",
+      "BisonFi"
+    ],
+    "route": 32,
+    "metas": 47,
+    "probe": {
+      "accounts": 47,
+      "bytes": 2023
+    },
+    "final": {
+      "accounts": 47,
+      "bytes": 2057,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "pump-usdc-50-ma40",
+    "pair": "PUMP to USDC",
+    "usd": 50,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Scorch"
+    ],
+    "route": 24,
+    "metas": 29,
+    "probe": {
+      "accounts": 39,
+      "bytes": 1719
+    },
+    "final": {
+      "accounts": 39,
+      "bytes": 1753,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "pump-usdc-5000-ma40",
+    "pair": "PUMP to USDC",
+    "usd": 5000,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Scorch",
+      "GoonFi V2"
+    ],
+    "route": 31,
+    "metas": 45,
+    "probe": {
+      "accounts": 46,
+      "bytes": 1967
+    },
+    "final": {
+      "accounts": 46,
+      "bytes": 2001,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "pyusd-usdc-50-ma40",
+    "pair": "PYUSD to USDC",
+    "usd": 50,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Whirlpool",
+      "Raydium CLMM"
+    ],
+    "route": 30,
+    "metas": 44,
+    "probe": {
+      "accounts": 45,
+      "bytes": 1934
+    },
+    "final": {
+      "accounts": 45,
+      "bytes": 1968,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "si-usdc-50-ma40",
+    "pair": "SI to USDC",
+    "usd": 50,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Meteora DLMM",
+      "BisonFi"
+    ],
+    "route": 35,
+    "metas": 49,
+    "probe": {
+      "accounts": 50,
+      "bytes": 2103
+    },
+    "final": {
+      "accounts": 50,
+      "bytes": 2137,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "spcx-usdc-50-ma40",
+    "pair": "SPCX to USDC",
+    "usd": 50,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Whirlpool"
+    ],
+    "route": 21,
+    "metas": 26,
+    "probe": {
+      "accounts": 36,
+      "bytes": 1606
+    },
+    "final": {
+      "accounts": 36,
+      "bytes": 1640,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-cash-500-ma40",
+    "pair": "USDC to CASH",
+    "usd": 500,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Whirlpool"
+    ],
+    "route": 21,
+    "metas": 26,
+    "probe": {
+      "accounts": 36,
+      "bytes": 1605
+    },
+    "final": {
+      "accounts": 36,
+      "bytes": 1639,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-mask-50-ma40",
+    "pair": "USDC to MASK",
+    "usd": 50,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "BisonFi",
+      "Meteora DLMM"
+    ],
+    "route": 32,
+    "metas": 47,
+    "probe": {
+      "accounts": 47,
+      "bytes": 1994
+    },
+    "final": {
+      "accounts": 47,
+      "bytes": 2028,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-openai-50-ma40",
+    "pair": "USDC to OPENAI",
+    "usd": 50,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Whirlpool",
+      "Meteora DLMM"
+    ],
+    "route": 31,
+    "metas": 42,
+    "probe": {
+      "accounts": 46,
+      "bytes": 1975
+    },
+    "final": {
+      "accounts": 46,
+      "bytes": 2009,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-pump-50-ma40",
+    "pair": "USDC to PUMP",
+    "usd": 50,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Scorch"
+    ],
+    "route": 24,
+    "metas": 29,
+    "probe": {
+      "accounts": 39,
+      "bytes": 1717
+    },
+    "final": {
+      "accounts": 39,
+      "bytes": 1751,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-pump-5000-ma40",
+    "pair": "USDC to PUMP",
+    "usd": 5000,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Deriverse",
+      "BisonFi",
+      "Whirlpool"
+    ],
+    "route": 45,
+    "metas": 60,
+    "probe": {
+      "accounts": 60,
+      "bytes": 2425
+    },
+    "final": {
+      "accounts": 60,
+      "bytes": 2459,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-pyusd-50-ma40",
+    "pair": "USDC to PYUSD",
+    "usd": 50,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Byreal",
+      "Raydium CLMM",
+      "Perena"
+    ],
+    "route": 42,
+    "metas": 62,
+    "probe": {
+      "accounts": 57,
+      "bytes": 2331
+    },
+    "final": {
+      "accounts": 57,
+      "bytes": 2365,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-si-50-ma40",
+    "pair": "USDC to SI",
+    "usd": 50,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Meteora DLMM Pro",
+      "Meteora DLMM"
+    ],
+    "route": 36,
+    "metas": 54,
+    "probe": {
+      "accounts": 51,
+      "bytes": 2132
+    },
+    "final": {
+      "accounts": 51,
+      "bytes": 2166,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-spcx-50-ma40",
+    "pair": "USDC to SPCX",
+    "usd": 50,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "Whirlpool"
+    ],
+    "route": 21,
+    "metas": 26,
+    "probe": {
+      "accounts": 36,
+      "bytes": 1604
+    },
+    "final": {
+      "accounts": 36,
+      "bytes": 1638,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  },
+  {
+    "name": "usdc-tslax-500-ma40",
+    "pair": "USDC to TSLAX",
+    "usd": 500,
+    "maxAccounts": 40,
+    "version": 1,
+    "venues": [
+      "GoonFi V2"
+    ],
+    "route": 21,
+    "metas": 26,
+    "probe": {
+      "accounts": 37,
+      "bytes": 1636
+    },
+    "final": {
+      "accounts": 37,
+      "bytes": 1670,
+      "byteLimit": 4096
+    },
+    "fits": true,
+    "reason": null
+  }
+]

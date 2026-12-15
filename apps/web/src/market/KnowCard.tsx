@@ -15,8 +15,10 @@
 // prefers-reduced-motion (styles.css `.kbys`). Very little text.
 //
 // Where (founder's test, 14 December 2026): on a phone the swap's own controls come first and stay
-// on the first screen, so the card sits under the swap button, closed to one summary line (the
-// price and its 24 h change) that opens in place; from 1280 px it is the open aside beside the swap.
+// on the first screen, so the card sits under the swap button; from 1280 px it is the open aside
+// beside the swap. Under the button (every phone, and desktop widths below 1280 px) it opens expanded
+// (founder, 15 December 2026); its chevron closes it to one summary line (the price and its 24 h
+// change), and the buyer's own choice holds, across resizes too, until the page reloads.
 // It is the swap screen's one place for market data: the price shows once, here.
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { Token } from '../engine/types';
@@ -127,7 +129,7 @@ export const HoldersBar = ({ pct }: { pct: number }) => {
   );
 };
 
-/** From this width the card is the swap's open aside (styles.css); under it, a closed line under the swap button. */
+/** From this width the card is the swap's open aside (styles.css); under it, a card under the swap button that opens and closes. */
 export const ASIDE_QUERY = '(min-width: 1280px)';
 
 const asideQuery = () => (typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(ASIDE_QUERY) : null);
@@ -154,7 +156,7 @@ export interface KnowCardViewProps {
   movedPct: number | null;
   open: boolean;
   onToggle: () => void;
-  /** `aside`: beside the swap, always open; `inline`: under the swap button, a line that opens (default `aside`). */
+  /** `aside`: beside the swap, always open; `inline`: under the swap button, open by default, closing to one line (default `aside`). */
   layout?: 'aside' | 'inline';
 }
 
@@ -330,14 +332,17 @@ const useMovedSinceQuote = (quoteKey: string | null, price: number | null): numb
 /**
  * The card for the token the buyer receives (`token`); `quoteKey` names the quote shown (null
  * without one), for "Since your quote". Rendered by the swap screen after its swap button: beside
- * the swap, open, from 1280 px (styles.css); under the button, closed to its price line, below.
+ * the swap, open, from 1280 px (styles.css); under the button, below, open too until the buyer
+ * closes it to its price line.
  */
 export const KnowBeforeYouSwap = ({ token, quoteKey }: { token: CardToken; quoteKey: string | null }) => {
   const stand = standInFor(token.mint);
   const state = useTokenContext(stand.mint);
   const chart = useChart(stand.mint);
   const aside = useAside();
-  const [open, setOpen] = useState(false);
+  // Under the swap button the card opens expanded (founder, 15 December 2026). The aside ignores it,
+  // so the buyer's own close or open, kept here, holds when the screen crosses 1280 px and back.
+  const [open, setOpen] = useState(true);
   const price = state.kind === 'ok' ? state.context.priceUsd : null;
   const moved = useMovedSinceQuote(quoteKey ? `${token.mint}:${quoteKey}` : null, price);
   // Beside the swap (from 1280 px) the swap column moves to the group's left edge while a card is

@@ -28,11 +28,11 @@ const APP: Record<Network, string> = { mainnet: 'https://app.fade.finance', devn
 
 /**
  * What the devnet bundle asks off its origin (its settings from the devnet API Worker, a wallet's
- * balances from Solana's public devnet RPC, its history from Fade's API), answered unavailable: the
- * page then shows what it shows offline, and anything else it asked would still fail the test
- * (e2e/fixtures.ts). The mainnet stub asks nothing off its origin.
+ * balances from Solana's public devnet RPC, its history from Fade's API and its points from Fade's
+ * index), answered unavailable: the page then shows what it shows offline, and anything else it
+ * asked would still fail the test (e2e/fixtures.ts). The mainnet stub asks nothing off its origin.
  */
-const DEVNET_HOSTS = ['swap-api-devnet.fade.finance', 'api.devnet.solana.com', 'api.fade.finance'];
+const DEVNET_HOSTS = ['swap-api-devnet.fade.finance', 'api.devnet.solana.com', 'api.fade.finance', 'index.fade.finance'];
 
 async function open(page: Page) {
   if (network() === 'devnet')

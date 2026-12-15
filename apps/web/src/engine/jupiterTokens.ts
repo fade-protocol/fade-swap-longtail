@@ -1,8 +1,13 @@
-import type { Token } from './types';
+import { TOKEN_PROGRAM, extensionSummary } from './token2022';
+import type { Token, TokenAudit } from './types';
 
 const API = 'https://lite-api.jup.ag/tokens/v2';
 const TIMEOUT_MS = 8_000;
 
+/**
+ * Under this liquidity a token is said to have low liquidity (ui/tokenRisk.ts): a warning, no longer
+ * a refusal (founders, 15 December 2026, D18; before, the eligibility threshold, O11).
+ */
 export const LIQUIDITY_THRESHOLD_USD = 250_000;
 
 export const USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
@@ -45,6 +50,36 @@ const displayDecimalsFor = (price: number | null): number => {
 const str = (v: unknown, max: number): string | null => (typeof v === 'string' && v.length > 0 ? v.slice(0, max) : null);
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null);
 
+const bool = (v: unknown): boolean | null => (typeof v === 'boolean' ? v : null);
+const pct = (v: unknown): number | null => {
+  const n = num(v);
+  return n !== null && n <= 100 ? n : null;
+};
+
+/**
+ * Jupiter's audit of a token (`audit`, `holderCount`), or null when it says nothing: display only.
+ * Jupiter's own answer (`fromJupiter`) sets `mintAuthorityDisabled` and `freezeAuthorityDisabled` only
+ * when true (its USDC carries neither, its wrapped SOL both): with an audit that reads them (a flag or
+ * the top holders' share present), an absent one is false; otherwise unknown.
+ * The Worker's answer says null when it does not know.
+ */
+export const auditOf = (audit: unknown, holderCount: unknown, fromJupiter = false): TokenAudit | null => {
+  const given = !!audit && typeof audit === 'object';
+  const a = given ? (audit as Record<string, unknown>) : {};
+  // an audit Jupiter computed holds one of the flags or the top holders' share; one without (only
+  // `isSus`, say) leaves the authorities unknown rather than said to be kept
+  const read = given && (a.mintAuthorityDisabled !== undefined || a.freezeAuthorityDisabled !== undefined || typeof a.topHoldersPercentage === 'number');
+  const flag = (v: unknown) => (fromJupiter ? (read ? v === true : null) : bool(v));
+  const holders = num(holderCount);
+  const out: TokenAudit = {
+    mintAuthorityDisabled: flag(a.mintAuthorityDisabled),
+    freezeAuthorityDisabled: flag(a.freezeAuthorityDisabled),
+    topHoldersPct: pct(a.topHoldersPercentage),
+    holders: holders !== null && Number.isInteger(holders) ? holders : null,
+  };
+  return Object.values(out).some((v) => v !== null) ? out : null;
+};
+
 const safeIcon = (v: unknown): string | null => {
   const s = str(v, 512);
   if (!s) return null;
@@ -66,6 +101,13 @@ export const toToken = (raw: unknown): Token | null => {
   const liquidityUsd = num(r.liquidity);
   const verified = r.isVerified === true;
   const stable = Array.isArray(r.tags) && r.tags.includes('stable');
+  // the live engine's rule (live/engine.ts `unsupportedOf`): only a technical impossibility refuses, a
+  // Token-2022 mint whose extensions, as served with the list, fail the policy (engine/token2022.ts);
+  // Jupiter's own list carries none, so a Token-2022 token is listed, as the live engine lists one the
+  // Worker did not read. Flagged, unverified or thin, it is swapped with its risks said (D18)
+  const tokenProgram = typeof r.tokenProgram === 'string' ? r.tokenProgram : undefined;
+  const extensions = tokenProgram !== undefined && tokenProgram !== TOKEN_PROGRAM ? extensionSummary(r.extensions) : null;
+  const refusal = extensions?.refusal ?? null;
   return {
     mint,
     symbol,
@@ -76,8 +118,12 @@ export const toToken = (raw: unknown): Token | null => {
     usdPrice,
     liquidityUsd,
     verified,
-    eligible: verified && (liquidityUsd ?? 0) >= LIQUIDITY_THRESHOLD_USD,
-    unsupported: !verified ? 'unverified' : (liquidityUsd ?? 0) < LIQUIDITY_THRESHOLD_USD ? 'illiquid' : null,
+    eligible: refusal === null,
+    unsupported: refusal,
+    flagged: r.audit !== null && typeof r.audit === 'object' && (r.audit as Record<string, unknown>).isSus === true,
+    audit: auditOf(r.audit, r.holderCount, true),
+    ...(tokenProgram !== undefined ? { tokenProgram } : {}),
+    ...(extensions ? { extensions, uiMultiplier: extensions.uiMultiplier } : {}),
   };
 };
 

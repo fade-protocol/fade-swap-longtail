@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { compact, fmt, money, moneyDown, oddsText, parseAmount } from '../format';
+import { compact, feePct, fmt, money, moneyDown, oddsText, parseAmount, shortAddress } from '../format';
 import { SHAPES, shapeById, type ShapeId } from '../engine/rewards';
 import { usdc, type EntryPlan } from '../engine/entryPlan';
 import { minimumSwap } from '../engine/minimumSwap';
@@ -14,6 +14,8 @@ import { Chevron } from './Chevron';
 import { InfoButton, InfoIcon, InfoSheet } from './Info';
 import { TokenIcon } from './TokenIcon';
 import { WhySheet } from './WhySheet';
+import { riskTag, tokenRisks } from './tokenRisk';
+import { FactRow, IssuerControlSheet, IssuerTag, TokenFeeSheet, highFeeLine, leavesWallet, payDebitText, tokenFeeNote } from './TokenFacts';
 
 interface Props {
   connected: boolean;
@@ -69,10 +71,43 @@ interface Props {
   onRetry: () => void;
   /** A token the swap cannot carry: USDC put on its side instead. */
   onUseUsdc: (side: 'pay' | 'receive') => void;
+  /** A side's risk tag tapped: its token's risks shown again (ui/RiskSheet.tsx). */
+  onRisk?: (side: 'pay' | 'receive') => void;
 }
 
-/** The sheet a tap on the screen opened: a refusal's "Why?", the entry, the SOL needed, or a capped share. */
-type Info = { kind: 'why'; why: Why } | { kind: 'entry' } | { kind: 'sol' } | { kind: 'walletFee' } | { kind: 'capped'; shape: ShapeId; maxUsd: number; open: boolean };
+/**
+ * A token's risk on the swap screen (D18): a small tag in its card's last line, beside the USD value,
+ * the whole of it a button that opens the token's risks again. In the card, it adds no height, so the
+ * swap button stays on a phone's first screen; its hit area reaches past its text.
+ */
+export const RiskTag = ({ token, tag, onOpen }: { token: Token; tag: { text: string; tone: 'high' | 'warn' }; onOpen: () => void }) => (
+  <button type="button" className={`risk-chip ${tag.tone}`} aria-haspopup="dialog" aria-label={`${token.symbol}: ${tag.text}. See its risks`} onClick={onOpen}>
+    <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 3.5 2.8 19.5h18.4L12 3.5Z" />
+      <path d="M12 10v4.5" />
+      <circle cx="12" cy="17" r="0.6" fill="currentColor" />
+    </svg>
+    {tag.text}
+    {/* a token not verified or flagged shows its short address too: a copy of "USDC" or "SOL" with
+        the real one's logo is told apart on every visit, not only in the sheet that opens once */}
+    {!token.verified || token.flagged ? (
+      <span className="risk-chip-mint" translate="no">
+        {' · '}
+        {shortAddress(token.mint)}
+      </span>
+    ) : null}
+  </button>
+);
+
+/** The sheet a tap on the screen opened: a refusal's "Why?", the entry, the SOL needed, a capped share, a token's fee or its issuer's control. */
+type Info =
+  | { kind: 'why'; why: Why }
+  | { kind: 'entry' }
+  | { kind: 'sol' }
+  | { kind: 'walletFee' }
+  | { kind: 'capped'; shape: ShapeId; maxUsd: number; open: boolean }
+  | { kind: 'tokenFee' }
+  | { kind: 'issuer'; symbol: string };
 
 /** A refusal in one line, the whole of it a button that opens its "Why?" sheet. */
 const NoticeRow = ({ text, onWhy }: { text: string; onWhy: () => void }) => (
@@ -132,8 +167,8 @@ export const feeOnTopText = (amount: number, cost: number): string => {
 export const rewardFeeText = (cost: number, coveredUsd: number | null): string =>
   coveredUsd === null ? `${usdcText(cost)} USDC (1%)` : `${usdcText(cost)} USDC (1% of ${money(coveredUsd)} USD)`;
 
-/** What passes the balance first: the amount, the reward fee (or its conversion), the SOL needed, or the wallet's fee bound. */
-export type Shortfall = 'amount' | 'fee' | 'solNeeded' | 'walletFee';
+/** What passes the balance first: the amount, a token's transfer fee, the reward fee (or its conversion), the SOL needed, or the wallet's fee bound. */
+export type Shortfall = 'amount' | 'tokenFee' | 'fee' | 'solNeeded' | 'walletFee';
 
 /**
  * Whether what leaves the wallet passes the balance, counted in base units of the token paid with
@@ -142,11 +177,16 @@ export type Shortfall = 'amount' | 'fee' | 'solNeeded' | 'walletFee';
  * conversion's input in tokens; `solNeeded`, paying SOL, the quote's "SOL needed", which comes with
  * the wallet's fee bound (engine/maxAmount.ts `WALLET_FEE_HEADROOM_SOL`).
  */
-export const shortfall = (o: { decimals: number; balance: number; qty: number; fee: bigint | number; solNeeded: number | null }): Shortfall | null => {
+export const shortfall = (o: { decimals: number; balance: number; qty: number; tokenFee?: number; fee: bigint | number; solNeeded: number | null }): Shortfall | null => {
   const units = (x: number) => BigInt(Math.round(x * 10 ** o.decimals));
   const balance = units(o.balance);
   let total = units(o.qty);
   if (total > balance) return 'amount';
+  // a Token-2022 token's transfer fee, on top of the amount the swap spends (engine quote `transferFee.pay`)
+  if (o.tokenFee) {
+    total += units(o.tokenFee);
+    if (total > balance) return 'tokenFee';
+  }
   total += typeof o.fee === 'bigint' ? o.fee : units(o.fee);
   if (total > balance) return 'fee';
   if (o.solNeeded === null) return null;
@@ -160,7 +200,37 @@ export const shortfall = (o: { decimals: number; balance: number; qty: number; f
 export const notEnoughText = (symbol: string, short: Shortfall): string =>
   short === 'amount'
     ? `Not enough ${symbol}`
-    : `Not enough ${symbol} (incl. ${short === 'fee' ? '1% reward fee' : short === 'solNeeded' ? 'SOL needed' : 'wallet fee'})`;
+    : `Not enough ${symbol} (incl. ${short === 'tokenFee' ? 'token fee' : short === 'fee' ? '1% reward fee' : short === 'solNeeded' ? 'SOL needed' : 'wallet fee'})`;
+
+/**
+ * A token paid with a transfer fee: what its move into the swap withholds, on top of what the swap
+ * spends (pay token units): the quote's fee on the amount, and, when part of the input is converted
+ * to pay the entry (no USDC side, `converted`), the fee on that part too, since both leave the wallet
+ * in one move (jupiterCheck.ts: grossed up together). The cap applies to the one move. 0 without a fee.
+ */
+export const payTokenFeeOf = (q: Pick<Quote, 'transferFee'> | null, converted: number | null): number => {
+  const f = q?.transferFee?.pay;
+  if (!f || f.bps <= 0) return 0;
+  if (!converted || converted <= 0) return f.amount;
+  return Math.min(f.amount + (converted * f.bps) / (10_000 - f.bps), f.maxAmount);
+};
+
+/** The "Token fee" row: what the token program withholds on this swap, per side with a fee (`payFee`, the pay side's from `payTokenFeeOf`). */
+export const tokenFeeText = (
+  q: Pick<Quote, 'transferFee'>,
+  pay: Pick<Token, 'symbol' | 'displayDecimals'>,
+  receive: Pick<Token, 'symbol' | 'displayDecimals'>,
+  payFee: number = q.transferFee?.pay?.amount ?? 0,
+): string | null => {
+  const parts: string[] = [];
+  const f = q.transferFee;
+  if (f?.pay && f.pay.bps > 0) parts.push(`${fmt(payFee, pay.displayDecimals)} ${pay.symbol} (${feePct(f.pay.bps)})`);
+  if (f?.receive && f.receive.bps > 0) parts.push(`${fmt(f.receive.amount, receive.displayDecimals)} ${receive.symbol} (${feePct(f.receive.bps)})`);
+  return parts.length ? parts.join(' · ') : null;
+};
+
+/** The reward area's light line for a token fee of 1 % to 5 % (ui/TokenFacts.tsx). */
+export { tokenFeeNote };
 
 /**
  * The balances the screen and the swap may go by: those read in this visit, or those kept from the
@@ -234,10 +304,14 @@ export const SwapScreen = (p: Props) => {
   // entry's cost on top of the swap; with a conversion, its input; paying SOL, the SOL the swap needs
   // and the wallet's fee bound stay in the wallet (engine/maxAmount.ts). The label names the first
   // of them that passes the balance.
+  // a Token-2022 token paid with a transfer fee: the move into the swap carries it on top
+  // (with the entry paid by a conversion, on the converted part as well: one move carries both)
+  const payTokenFee = payTokenFeeOf(q, converted);
   const short = shortfall({
     decimals: p.pay.decimals,
     balance,
     qty,
+    tokenFee: payTokenFee,
     fee: p.pay.mint === p.usdcMint && entry ? entry.cost : converted !== null ? converted : 0,
     solNeeded: q && p.pay.mint === SOL_MINT && q.solNeededSol != null ? q.solNeededSol : null,
   });
@@ -250,6 +324,17 @@ export const SwapScreen = (p: Props) => {
   // USDC on the refused side in one tap, unless the other side is USDC already (USDC to USDC is no swap)
   const usdcFix = unsupported && (unsupported.side === 'pay' ? p.receive : p.pay).mint !== p.usdcMint ? unsupported.side : null;
   const why = (w: Why) => () => setInfo({ kind: 'why', why: w });
+  // a Token-2022 side's own features, from the quote (its mints read on chain): a fee above 5 % in
+  // force or scheduled (the warning), from 1 % (the light line), the received token's issuer control
+  const facts = q && typed && !refusal;
+  const feeWarning = facts ? highFeeLine(q!, p.pay, p.receive) : null;
+  // a high fee on the token paid with: what leaves the wallet with it, under "You pay" (the amount typed excludes it)
+  const payDebit = facts ? payDebitText(q!, p.pay, leavesWallet(q!, converted, payTokenFee)) : null;
+  const feeNote = facts ? tokenFeeNote(q!, p.pay, p.receive) : null;
+  const issuerControl = !!facts && !!q!.permanentDelegate?.receive;
+  // each side's strongest risk (ui/tokenRisk.ts), a tag that opens its sheet again
+  const payRisk = riskTag(tokenRisks(p.pay, p.usdcMint));
+  const receiveRisk = riskTag(tokenRisks(p.receive, p.usdcMint));
 
   let mainLabel = 'Swap';
   let mainAction: (() => void) | undefined = p.onSwap;
@@ -413,7 +498,18 @@ export const SwapScreen = (p: Props) => {
             <span className="token-symbol">{p.pay.symbol}</span> ▾
           </button>
         </div>
-        <div className="card-sub">{entry && p.pay.mint === p.usdcMint ? feeOnTopText(qty, cost) : usdLabel(q?.usd)}</div>
+        <div className={payRisk ? 'card-sub card-sub-split' : 'card-sub'}>
+          <span>
+            {entry && p.pay.mint === p.usdcMint ? feeOnTopText(qty, cost) : usdLabel(q?.usd)}
+            {payDebit && (
+              <>
+                {q?.usd ? ' · ' : ''}
+                <span className="pay-debit">{payDebit}</span>
+              </>
+            )}
+          </span>
+          {payRisk && <RiskTag token={p.pay} tag={payRisk} onOpen={() => p.onRisk?.('pay')} />}
+        </div>
       </div>
 
       <div className="flip-wrap">
@@ -437,7 +533,15 @@ export const SwapScreen = (p: Props) => {
             <span className="token-symbol">{p.receive.symbol}</span> ▾
           </button>
         </div>
-        <div className="card-sub">{usdLabel(q?.outUsd)}</div>
+        <div className="card-sub card-sub-split">
+          <span>{usdLabel(q?.outUsd)}</span>
+          {(issuerControl || receiveRisk) && (
+            <span className="card-tags">
+              {receiveRisk && <RiskTag token={p.receive} tag={receiveRisk} onOpen={() => p.onRisk?.('receive')} />}
+              {issuerControl && <IssuerTag symbol={p.receive.symbol} onOpen={() => setInfo({ kind: 'issuer', symbol: p.receive.symbol })} />}
+            </span>
+          )}
+        </div>
       </div>
 
       <section className="reward" aria-labelledby="reward-title">
@@ -447,7 +551,13 @@ export const SwapScreen = (p: Props) => {
           </h2>
           <InfoButton label="How rewards work" onClick={p.onHowItWorks} />
         </div>
-        <div aria-live="polite">{reward}</div>
+        <div aria-live="polite">
+          {reward}
+          {feeNote && <p className="reward-note small muted">{feeNote}</p>}
+        </div>
+        {/* a fee above 5 %: the swap goes ahead, the screen says whose fee it is (founders, 15 December
+            2026); outside the reward's live region, so it is never read as part of the reward */}
+        {feeWarning && <FactRow text={feeWarning} onOpen={() => setInfo({ kind: 'tokenFee' })} />}
         <div className="shapes" role="group" aria-label="Share of your swap that can come back">
           {SHAPES.map((s) => {
             const offer = plan?.offers.find((o) => o.shape === s.id);
@@ -526,6 +636,15 @@ export const SwapScreen = (p: Props) => {
             <span>Minimum received</span>
             <span>{q ? `${fmt(q.minOut, p.receive.displayDecimals)} ${p.receive.symbol}` : '-'}</span>
           </div>
+          {q && tokenFeeText(q, p.pay, p.receive, payTokenFee) && (
+            <div>
+              <span className="tx-label">
+                Token fee
+                <InfoButton label="About the token fee" onClick={() => setInfo({ kind: 'tokenFee' })} />
+              </span>
+              <span>{tokenFeeText(q, p.pay, p.receive, payTokenFee)}</span>
+            </div>
+          )}
           <div>
             <span>Price impact</span>
             <span>{q?.priceImpactPct != null ? (q.priceImpactPct < 0.01 ? '< 0.01%' : `${fmt(q.priceImpactPct, 2)}%`) : '-'}</span>
@@ -604,6 +723,8 @@ export const SwapScreen = (p: Props) => {
       <KnowBeforeYouSwap token={p.receive} quoteKey={q ? `${q.inAmount}:${q.outAmount}` : null} />
 
       {info?.kind === 'why' && <WhySheet why={info.why} onClose={() => setInfo(null)} />}
+      {info?.kind === 'tokenFee' && q && <TokenFeeSheet quote={q} pay={p.pay} receive={p.receive} payFee={payTokenFee} converted={converted} onClose={() => setInfo(null)} />}
+      {info?.kind === 'issuer' && <IssuerControlSheet symbol={info.symbol} onClose={() => setInfo(null)} />}
       {info?.kind === 'entry' && (
         <InfoSheet title={REWARD_FEE} onClose={() => setInfo(null)}>
           <p className="sheet-note">{ENTRY_INFO}</p>

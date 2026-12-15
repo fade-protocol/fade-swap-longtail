@@ -1,3 +1,4 @@
+import type { ExtensionSummary } from './token2022';
 import type { EntryLimits } from './entryPlan';
 import type { ShapeId } from './rewards';
 import type { Unsupported } from './fade/results';
@@ -12,9 +13,38 @@ export interface Token {
   usdPrice: number | null;
   liquidityUsd: number | null;
   verified: boolean;
+  /** Whether the swap can carry this token at all: false only for a technical impossibility (`unsupported`). */
   eligible: boolean;
-  /** Why the token cannot carry a Fade entry, the first rule it fails; null or absent when it can. */
+  /** Why the token cannot be swapped here (a technical impossibility); null or absent when it can. */
   unsupported?: Unsupported | null;
+  /** Jupiter flags it as suspicious (its audit's `isSus`): swapped, with the risk said (ui/tokenRisk.ts). */
+  flagged?: boolean;
+  /** What Jupiter's audit says of the token, for display only (ui/tokenRisk.ts); absent when not served. */
+  audit?: TokenAudit | null;
+  /** Its token program as Jupiter lists it (a hint: the swap reads the mint on chain). Absent: unknown. */
+  tokenProgram?: string | null;
+  /**
+   * A Token-2022 mint's extensions as the Worker read them, for display (the picker's reason, the
+   * issuer's power over holders); the swap reads the mint again on chain and decides on that.
+   */
+  extensions?: ExtensionSummary | null;
+  /**
+   * What one raw unit is worth in the amount wallets show (a scaled UI amount or interest-bearing
+   * Token-2022 mint): amounts shown are raw × this; absent or 1 for every other token.
+   */
+  uiMultiplier?: number;
+}
+
+/** Jupiter's audit of a token, each field null when it does not say: display only, never a refusal. */
+export interface TokenAudit {
+  /** No one can create more of it (Jupiter's `mintAuthorityDisabled`). */
+  mintAuthorityDisabled: boolean | null;
+  /** No one can freeze a holder's account (Jupiter's `freezeAuthorityDisabled`). */
+  freezeAuthorityDisabled: boolean | null;
+  /** The share of the supply its largest holders hold, percent (Jupiter's `topHoldersPercentage`). */
+  topHoldersPct: number | null;
+  /** How many wallets hold it (Jupiter's `holderCount`). */
+  holders: number | null;
 }
 
 export interface Quote {
@@ -50,6 +80,30 @@ export interface Quote {
    * token units, on top of `inAmount`), its own price impact and route. Absent on a USDC pair.
    */
   conversion?: { inAmount: number; priceImpactPct: number | null; route: string } | null;
+  /**
+   * A Token-2022 side with a transfer fee (the fee in force when quoted; absent without one): `pay`,
+   * the fee the buyer's move into the swap withholds on the amount, on top of it (pay token units;
+   * its rate and cap, raw and in pay token units, so the screen counts it on a conversion's part
+   * too: SwapScreen `payTokenFeeOf`); `receive`, what the received token withheld on its last
+   * transfer, the one into the buyer's account, already deducted from `outAmount` and `minOut`. A
+   * route that passes the output through Jupiter's own account first withholds a second fee there
+   * (also already deducted): the receive side's amount is then a lower bound (D17). `nextBps`: the
+   * rate the issuer scheduled for a later epoch, when it differs from the one in force. `fixed`: the
+   * mint has no fee authority, so no one can change the fee any more. The receive side's
+   * `maxAmount`: its per-transfer cap, receive token units.
+   */
+  transferFee?: {
+    pay?: { bps: number; max: bigint; maxAmount: number; amount: number; nextBps?: number; fixed?: boolean };
+    receive?: { bps: number; maxAmount?: number; amount: number; nextBps?: number; fixed?: boolean };
+  } | null;
+  /**
+   * A side's mint has a permanent delegate (read on chain with the quote): its issuer can move or
+   * burn the token in any account. Display only (the swap's own accounts open and close in the same
+   * transaction); absent when neither side has one.
+   */
+  permanentDelegate?: { pay: boolean; receive: boolean } | null;
+  /** With a fee on the pay side: what leaves the wallet for the amount, its fee included (pay token units). */
+  debit?: number;
 }
 
 /** Where a swap's default share came from (engine/shapeChoice.ts): the app's settings at their version, the compiled default, or a random draw. */
@@ -86,6 +140,15 @@ export interface SwapRequest {
 
 export type SwapPhase = 'signing' | 'confirming' | 'resolving';
 
+/**
+ * An entry's Fade Points (engine/points.ts): its protocol share at 1 point per 0.01 USDC, as Fade's
+ * index counts it, 2 decimals ("2.00"). `pending` until the index counts it, once its result is known.
+ */
+export interface EntryPoints {
+  value: string;
+  pending: boolean;
+}
+
 export interface SwapResult {
   id: string;
   quote: Quote;
@@ -99,7 +162,8 @@ export interface SwapResult {
   returned: boolean;
   rewardUsdc: number;
   proofUrl: string | null;
-  points: number;
+  /** Its protocol share as points, pending until Fade's index counts it; null where there are none. */
+  points: EntryPoints | null;
 }
 
 export interface RecentReward {
@@ -138,7 +202,8 @@ export interface HistoryEntry {
   outcome: HistoryOutcome;
   rewardUsdc: number;
   proofUrl: string | null;
-  points: number;
+  /** From Fade's index; null when it lists none for the entry (no result, not indexed yet, or no index). */
+  points: EntryPoints | null;
 }
 
 export type HistoryFilter = 'all' | 'rewarded';
@@ -147,7 +212,8 @@ export interface HistorySummary {
   swaps: number;
   cameBackUsdc: number;
   swappedUsd: number;
-  points: number;
+  /** The wallet's points over every season, from Fade's index ("1240.50"); null when it did not answer. */
+  points: string | null;
 }
 
 export interface HistoryPage {
@@ -204,6 +270,11 @@ export interface SwapEngine {
   swap(request: SwapRequest, onPhase: (phase: SwapPhase) => void): Promise<SwapResult>;
   stats(): Promise<SentBackStats | null>;
   history(owner: string, cursor: number | null, filter: HistoryFilter): Promise<HistoryPage>;
+  /**
+   * One entry's points as Fade's index has them now: undefined while it does not list the entry yet,
+   * null when it counts none. Only where points are shown (src/features.ts).
+   */
+  entryPoints?(owner: string, entry: string): Promise<EntryPoints | null | undefined>;
   /**
    * While a quote is shown to `owner`: send the reads his swap starts from now, so that the press of
    * Swap does not wait on them (the live engine; App calls it through `keepWarm`, engine/warm.ts).

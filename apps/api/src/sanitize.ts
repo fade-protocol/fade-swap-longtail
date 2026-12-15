@@ -51,7 +51,26 @@ export interface TokenOut {
   organicScore: number | null;
   organicScoreLabel: string | null;
   isSus: boolean;
+  /** Jupiter's audit, for display only (the swap screen's risk sheet): null when Jupiter does not say. */
+  mintAuthorityDisabled: boolean | null;
+  freezeAuthorityDisabled: boolean | null;
+  /** The share of the supply its largest holders hold, percent. */
+  topHoldersPct: number | null;
+  holderCount: number | null;
 }
+
+const percent = (v: unknown): number | null => {
+  const n = finite(v);
+  return n !== null && n >= 0 && n <= 100 ? n : null;
+};
+const count = (v: unknown): number | null => {
+  const n = finite(v);
+  return n !== null && n >= 0 && Number.isInteger(n) ? n : null;
+};
+
+/** Whether Jupiter's audit reads the authorities: it holds one of the two flags or the top holders' share. */
+const authorityRead = (audit: unknown): boolean =>
+  isObj(audit) && (audit.mintAuthorityDisabled !== undefined || audit.freezeAuthorityDisabled !== undefined || typeof audit.topHoldersPercentage === 'number');
 
 const token = (raw: unknown): TokenOut | null => {
   if (!isObj(raw) || !isAddress(raw.id)) return null;
@@ -74,6 +93,13 @@ const token = (raw: unknown): TokenOut | null => {
     organicScore: finite(raw.organicScore),
     organicScoreLabel: text(raw.organicScoreLabel, 16),
     isSus: isObj(raw.audit) && raw.audit.isSus === true,
+    // Jupiter sets these two only when true (its USDC carries neither, its wrapped SOL both): with an
+    // audit it computed, an absent one is false; with none, or one that says nothing of holders or
+    // authorities (only `isSus`, say), unknown
+    mintAuthorityDisabled: authorityRead(raw.audit) ? (raw.audit as Record<string, unknown>).mintAuthorityDisabled === true : null,
+    freezeAuthorityDisabled: authorityRead(raw.audit) ? (raw.audit as Record<string, unknown>).freezeAuthorityDisabled === true : null,
+    topHoldersPct: isObj(raw.audit) ? percent(raw.audit.topHoldersPercentage) : null,
+    holderCount: count(raw.holderCount),
   };
 };
 

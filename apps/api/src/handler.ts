@@ -11,6 +11,7 @@ import { BoundedCache, utf8Bytes } from './cache';
 import { ConfigError, readConfig, type Config, type Env } from './config';
 import type { GateAnswer, GateCall } from './gateCore';
 import * as clean from './sanitize';
+import { withExtensions, type MintReadContext } from './mintExtensions';
 import { checkSignToken, issueSignToken, usableSecret, type SignClaims, type SignStage } from './signToken';
 import {
   BadRequest,
@@ -167,10 +168,27 @@ const shared = async <T>(ctx: Ctx, path: string, ttlMs: number, shape: (body: un
   return out;
 };
 
+/**
+ * The token list's Token-2022 mints read for their extensions (mintExtensions.ts), display only:
+ * kept as long as the list, counted against the RPC proxy's caps as one read.
+ */
+const mintRead = (ctx: Ctx): MintReadContext => ({
+  env: ctx.env,
+  cache: ctx.isolate.cache,
+  nowMs: ctx.nowMs,
+  ttlMs: ctx.cfg.tokenCacheTtlMs,
+  take: async () => {
+    const ns = ctx.env.RPC_BUDGET;
+    if (!ns) return false;
+    const r = await ns.get(ns.idFromName('rpc')).take('read');
+    return r.ok;
+  },
+});
+
 const tokensSearch = async (ctx: Ctx, url: URL): Promise<Response> => {
   const query = searchQuery(readQuery(url, ['query']));
   const t = await shared(ctx, `/tokens/v2/search?${qs({ query })}`, ctx.cfg.tokenCacheTtlMs, clean.tokens);
-  return t instanceof Response ? t : json(ctx, 200, { tokens: t });
+  return t instanceof Response ? t : json(ctx, 200, { tokens: await withExtensions(mintRead(ctx), t) });
 };
 
 const TOP_CATEGORIES = ['toporganicscore', 'toptraded', 'toptrending'] as const;
@@ -182,7 +200,7 @@ const tokensTop = async (ctx: Ctx, url: URL): Promise<Response> => {
   const interval = oneOf(p, 'interval', TOP_INTERVALS, '24h');
   const limit = integer(p, 'limit', 1n, 100n, 50n);
   const t = await shared(ctx, `/tokens/v2/${category}/${interval}?${qs({ limit })}`, ctx.cfg.tokenCacheTtlMs, clean.tokens);
-  return t instanceof Response ? t : json(ctx, 200, { tokens: t });
+  return t instanceof Response ? t : json(ctx, 200, { tokens: await withExtensions(mintRead(ctx), t) });
 };
 
 const prices = async (ctx: Ctx, url: URL): Promise<Response> => {

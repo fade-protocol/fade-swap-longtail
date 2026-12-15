@@ -86,8 +86,8 @@ export const memo = (text: string): Instruction => ({ programAddress: MEMO_PROGR
  */
 export const orderMemo = (value: bigint) => memo(`fade:v1 order=${value}`);
 
-/** The ATA program's `createIdempotent` for `owner`'s account of `mint`, paid by `payer`. */
-export const createAtaIdempotent = (payer: Address, ata: Address, owner: Address, mint: Address): Instruction => ({
+/** The ATA program's `createIdempotent` for `owner`'s account of `mint` under `tokenProgram` (the mint's own), paid by `payer`. */
+export const createAtaIdempotent = (payer: Address, ata: Address, owner: Address, mint: Address, tokenProgram: Address = TOKEN_PROGRAM): Instruction => ({
   programAddress: ASSOCIATED_TOKEN_PROGRAM,
   accounts: [
     { address: payer, role: AccountRole.WRITABLE_SIGNER },
@@ -95,7 +95,7 @@ export const createAtaIdempotent = (payer: Address, ata: Address, owner: Address
     { address: owner, role: AccountRole.READONLY },
     { address: mint, role: AccountRole.READONLY },
     { address: SYSTEM_PROGRAM, role: AccountRole.READONLY },
-    { address: TOKEN_PROGRAM, role: AccountRole.READONLY },
+    { address: tokenProgram, role: AccountRole.READONLY },
   ],
   data: new Uint8Array([1]),
 });

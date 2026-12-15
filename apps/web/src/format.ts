@@ -12,6 +12,19 @@ export const heldText = (n: number, displayDecimals: number): string => {
   return n > 0 && n < step ? `<${fmt(step, displayDecimals)}` : fmt(n, displayDecimals);
 };
 
+/**
+ * An amount held, as the token picker lists it on the right: "4.2M" from a million, whole from ten
+ * thousand, at most 2 decimals from a thousand, 4 from one, the token's own below one (never more
+ * than its own); no trailing zero; one that rounds to nothing reads "<0.0001", never "0".
+ */
+export const pickerAmount = (n: number, displayDecimals: number): string => {
+  if (n >= 1e6) return compact(n);
+  const decimals = Math.max(0, Math.min(displayDecimals, n >= 1e4 ? 0 : n >= 1e3 ? 2 : n >= 1 ? 4 : 6));
+  const step = 10 ** -decimals;
+  if (n > 0 && n < step) return `<${fmt(step, decimals)}`;
+  return n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: decimals });
+};
+
 /** A limit in money: rounded down to the cent, so "up to" never names more than the limit. */
 export const moneyDown = (n: number): string => money(Math.floor(n * 100 + 1e-9) / 100);
 
@@ -50,3 +63,6 @@ export const timeAgo = (at: number, now = Date.now()): string => {
   const days = Math.floor(hours / 24);
   return days === 1 ? '1 day ago' : `${days} days ago`;
 };
+
+/** A token's transfer fee in basis points as a percentage: 1%, 0.25%, 5%. */
+export const feePct = (bps: number): string => `${fmt(bps / 100, bps % 100 === 0 ? 0 : 2)}%`;

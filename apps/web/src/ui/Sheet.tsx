@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 
 // The back key (Android's, the browser's, the shell's goBack) closes an open sheet before it leaves
 // the screen: a sheet adds one history entry when it opens, marked with its depth, and closes when
@@ -79,11 +79,15 @@ export const holdHistoryEntry = (onBack: () => void): (() => void) => {
 interface Props {
   title: string;
   tall?: boolean;
+  /** A class added to the sheet (its own layout). */
+  className?: string;
+  /** The id of the text that describes the dialog, read with its title. */
+  describedBy?: string;
   onClose: () => void;
   children: ReactNode;
 }
 
-export const Sheet = ({ title, tall, onClose, children }: Props) => {
+export const Sheet = ({ title, tall, className, describedBy, onClose, children }: Props) => {
   const titleId = useId();
   const sheetRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -106,9 +110,26 @@ export const Sheet = ({ title, tall, onClose, children }: Props) => {
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
+  // the focus stays in the sheet (aria-modal): Tab past its last control comes back to its first
+  const trapFocus = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'Tab' || !sheetRef.current) return;
+    const items = [...sheetRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), [href], input:not([disabled]), summary, [tabindex]:not([tabindex="-1"])')];
+    if (!items.length) return;
+    const first = items[0]!;
+    const last = items[items.length - 1]!;
+    const at = document.activeElement;
+    if (e.shiftKey && (at === first || !sheetRef.current.contains(at))) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && (at === last || !sheetRef.current.contains(at))) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
+
   return (
     <div className="sheet-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={`sheet${tall ? ' tall' : ''}`} role="dialog" aria-modal="true" aria-labelledby={titleId} ref={sheetRef}>
+      <div className={`sheet${tall ? ' tall' : ''}${className ? ` ${className}` : ''}`} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={describedBy} ref={sheetRef} onKeyDown={trapFocus}>
         <div className="sheet-head">
           <h2 className="sheet-title" id={titleId}>
             {title}

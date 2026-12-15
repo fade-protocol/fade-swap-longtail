@@ -8,6 +8,9 @@ market data and "Know before you swap" show the buyer what the token is before t
 - Live on Solana mainnet: https://swap.fade.finance
 - "Know before you swap" is live on mainnet and on the devnet demo
   (https://swap-devnet.fade.finance, with mainnet stand-in data, see below)
+- Token-2022 tokens, transfer fees included, are live on mainnet
+- [Any token, its risks said first](#any-token-its-risks-said-first): in this source, shipping
+  next on mainnet
 - Demo video: linked from the hackathon submission
 - Built for the CoinGecko x Superteam "Long Tail" hackathon (1 to 15 December 2026)
 
@@ -18,6 +21,8 @@ market data and "Know before you swap" show the buyer what the token is before t
 
 - [What it does](#what-it-does)
 - [Know before you swap](#know-before-you-swap)
+- [Any token, its risks said first](#any-token-its-risks-said-first)
+- [Token-2022 tokens](#token-2022-tokens)
 - [CoinGecko: market data next to the swap](#coingecko-market-data-next-to-the-swap)
 - [CoinGecko API endpoints used](#coingecko-api-endpoints-used)
 - [How it is built](#how-it-is-built)
@@ -32,7 +37,8 @@ market data and "Know before you swap" show the buyer what the token is before t
 ## What it does
 
 1. Connect a Solana wallet (Wallet Standard on the web, Mobile Wallet Adapter on Android/Seeker).
-2. Pick a pair and an amount. The quote comes from Jupiter, and one line says what can come back,
+2. Pick a pair and an amount. The token picker lists the tokens the wallet holds first, by value,
+   each with the amount held and its USD value. The quote comes from Jupiter, and one line says what can come back,
    for example "+25 USDC, 1 in 26 chance". You pick the reward share (10, 25, 50 or
    100 % of the swap); every share has the same expected value.
 3. Before signing, the "Know before you swap" card shows what the token you receive is: its
@@ -43,8 +49,8 @@ market data and "Know before you swap" show the buyer what the token is before t
 
 ## Know before you swap
 
-A short card about the token you are about to receive, beside the swap on a wide screen and
-below the receive box on a phone. It is built for the long tail: a token CoinGecko does not price
+A short card about the token you are about to receive, beside the swap from 1280 px wide and
+under the Swap button on narrower windows and on phones. It is built for the long tail: a token CoinGecko does not price
 yet still gets its on-chain price, liquidity and holders from CoinGecko's on-chain (GeckoTerminal)
 data.
 
@@ -64,7 +70,9 @@ What it shows:
   The short mint address is always shown.
 - "Data by Coingecko API", linked to coingecko.com, under the numbers.
 
-The card opens and closes (its closed summary keeps liquidity and the top 10 share). It rises in,
+Under the Swap button the card opens expanded; its chevron closes it to one line (the price and its
+24 h change) without moving the button, and the buyer's choice holds until the page reloads. Beside
+the swap it is always open. It rises in,
 shows a skeleton while it loads, eases its numbers to their value, grows the holders' bar and draws
 the sparkline. None of it moves under `prefers-reduced-motion`.
 
@@ -89,13 +97,61 @@ mint (`apps/web/src/market/standIn.ts`, checked by `scripts/check-bundle.mjs` at
 - Devnet demo: https://swap-devnet.fade.finance with mainnet stand-in data. Pick dSOL or USDC as
   the token to receive and the card shows wrapped SOL's or USDC's mainnet data.
 - Mainnet: https://swap.fade.finance. Pick a token to receive (for example BONK) and the card
-  shows its CoinGecko and on-chain data. On a phone it is the compact line under the Swap button;
-  on a desktop it sits beside the swap.
+  shows its CoinGecko and on-chain data, under the Swap button on a phone and beside the swap on
+  a wide desktop window.
 - Locally: see [Know before you swap on localhost](#know-before-you-swap-on-localhost).
 
 Code: `apps/web/src/market/KnowCard.tsx` (the card), `apps/web/src/market/store.ts` (reads,
 through the capabilities), `apps/web/src/market/standIn.ts` (devnet stand-ins),
 `apps/api/src/coingecko/cg.ts` (`contextOf`, the on-chain calls and how they merge).
+
+## Any token, its risks said first
+
+In this source, shipping next on mainnet (the live mainnet app still refuses flagged, unverified
+and thin tokens).
+
+Fade Swap refuses no token for its risks. A token is refused only when the swap technically cannot
+move it: a Token-2022 mint with an active transfer hook, non-transferable, paused, with accounts
+frozen by default or an extension the app does not know, an unreadable fee setting, or an amount
+too large to move with its fee. The "Why?" sheet gives the reason.
+
+A token flagged by Jupiter, not verified on Jupiter, or with under 250,000 USD of liquidity is
+quoted and swapped, but picking it (on either side) first opens a small risk sheet, once per token
+per browser session:
+
+- the token, its full address and a copy button;
+- each risk in plain words: flagged by Jupiter (red), not verified on Jupiter (anyone can create a
+  token with any name and logo, so check the address), low liquidity (with the price impact once
+  quoted), a transfer fee above 5 %, and the issuer's control over the token;
+- the data behind them: liquidity, 24 h volume, holders, top 10 share, GT score and whether
+  CoinGecko lists the token;
+- "Continue with {SYMBOL}" (the pick takes effect only then) or "Pick another token". Closing it
+  leaves the pair as it was.
+
+The picker tags such a token instead of hiding it, and the swap screen keeps a small tag that opens
+the sheet again. The risks themselves come from Jupiter's data alone; market data only adds rows
+and the sheet works without it. The Jupiter check, the price check, the transaction verifier and
+the effects check before signing are unchanged.
+
+Code: `apps/web/src/ui/RiskSheet.tsx`, `apps/web/src/ui/tokenRisk.ts`.
+
+## Token-2022 tokens
+
+Live on mainnet. A Token-2022 token can be swapped when every extension on its mint is one the app
+allows. The app reads the mint on chain at the quote and again at the swap, so a mint paused or
+given a hook in between is refused before anything is built. The swap and its Fade entry stay one
+atomic transaction.
+
+A token's own transfer fee is handled exactly: the input moves with its fee, withheld fees are
+harvested before the temporary accounts close, and a fee changed between quote and swap stops the
+swap with a clear reason. A "Token fee" row shows the amount and rate. From 1 % a short line says
+the fee is the token's own, not Fade's; above 5 % an amber line says so with a "Details" sheet
+(the fee in force, a scheduled change, and what it costs on this swap). A permanent delegate shows
+as a quiet "Issuer control" tag. A Token-2022 token that Jupiter routes through without the buyer
+picking it stays held to a 5 % fee.
+
+Code: `apps/web/src/engine/token2022.ts` (mint parser and policy), `apps/web/src/ui/TokenFacts.tsx`,
+`apps/api/src/mintExtensions.ts` (the Worker's display-only summary).
 
 ## CoinGecko: market data next to the swap
 
@@ -105,6 +161,8 @@ eligibility, the quote, the route, the transaction or the reward.
 Besides the "Know before you swap" card:
 
 - In the token picker, each token's price and 24 h change.
+- In a token's risk sheet, the data behind its risks (see above). Display only: the risks come
+  from Jupiter's data and the sheet opens without market data.
 - **Price hint**: the quote's rate is compared with CoinGecko's prices for the two tokens. At a gap of
   3 % or more either way, the screen says "Price looks off vs market". It is advisory only and never
   blocks, delays or changes a swap. Market prices older than 15 minutes are not compared. Neither
@@ -186,6 +244,9 @@ Without a market Worker, it shows no market data.
 pnpm --filter @swapback/web dev:devnet
 ```
 
+On devnet each swap also earns Fade points, read from Fade's devnet index and shown on the result
+and in the history. Mainnet shows no points yet.
+
 ## Know before you swap on localhost
 
 **Without a key.** The devnet dev server reads the devnet demo's Worker, which accepts
@@ -226,7 +287,7 @@ pnpm verify                   # the full gate: install, typecheck, tests, builds
 The CoinGecko tests run on recorded CoinGecko answers (`apps/api/test/fixtures/coingecko/`):
 
 - `apps/web/src/market/isolation.test.ts`: no file of the swap engine imports the market code, only
-  the swap screen and the token picker use it, every market read goes through the capabilities,
+  the swap screen, the token picker and a token's risk sheet use it, every market read goes through the capabilities,
   and the page never names CoinGecko's API or its images.
 - `apps/api/test/coingecko-isolation.test.mjs`: the CoinGecko folder reaches none of the swap path
   (the Jupiter proxy, its gate, the RPC proxy), and only `cg.ts` names CoinGecko's API or its key.
@@ -235,7 +296,10 @@ The CoinGecko tests run on recorded CoinGecko answers (`apps/api/test/fixtures/c
 - `apps/web/src/market/know.test.tsx`: every state of the card, the devnet stand-ins (display only,
   never read by the price hint), the 0.5 % and 50 % thresholds.
 - `apps/web/e2e/know-before-you-swap.e2e.ts`: the card on the devnet bundle in Chrome, desktop and
-  phone: on, off, key rejected, Worker down, reduced motion.
+  phone: on, off, key rejected, Worker down, reduced motion, open under the button from 320 to
+  1279 px.
+- `apps/web/e2e/simulated-token-risk.e2e.ts` and `apps/web/src/ui/tokenRisk.test.tsx`: the risk
+  sheet, on Jupiter's data alone.
 
 ## API keys
 

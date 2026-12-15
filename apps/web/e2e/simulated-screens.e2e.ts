@@ -316,10 +316,14 @@ test.describe('on the paused clock', () => {
   });
 });
 
-test('a token Fade Swap cannot carry: marked in the token sheet, one line with its "Why?", USDC in one tap, another token from the button', async ({ page }) => {
-  const thin: FixtureToken = { id: 'THiNxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx', symbol: 'THIN', name: 'Thin Token', decimals: 6, usdPrice: 1, liquidity: 12_000, isVerified: true, tags: [] };
+// Since D18 (founders, 15 December 2026) only a token the swap cannot move is refused: here a
+// Token-2022 token with an active transfer hook, as the simulation gives it (engine/simulated.ts
+// `SIM_TOKEN2022_KEY`). A thin, unverified or flagged token is swapped (simulated-token-risk.e2e.ts).
+test('a token Fade Swap cannot move: marked in the token sheet, one line with its "Why?", USDC in one tap, another token from the button', async ({ page }) => {
+  const hook: FixtureToken = { id: 'HooKxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx', symbol: 'HOOK', name: 'Hook Token', decimals: 6, usdPrice: 1, liquidity: 12_000_000, isVerified: true, tags: [] };
   await installTestWallet(page);
-  await serveJupiter(page, { tokens: () => [...TOKENS, thin] });
+  await serveJupiter(page, { tokens: () => [...TOKENS, hook] });
+  await page.addInitScript((mint) => localStorage.setItem('swapback.sim.token2022', JSON.stringify({ [mint]: { refusal: 'transferHook' } })), hook.id);
   await page.goto('/');
   await typeAmount(page);
   await expect(amountOut(page)).toHaveText('0.5000');
@@ -327,29 +331,29 @@ test('a token Fade Swap cannot carry: marked in the token sheet, one line with i
   // the token sheet: "Not supported", with the reason in a few words, and still a row the buyer can pick
   await receiveButton(page).click();
   const sheet = page.getByRole('dialog', { name: 'You receive' });
-  const row = sheet.locator('.token-list .row').filter({ hasText: 'Thin Token' });
+  const row = sheet.locator('.token-list .row').filter({ hasText: 'Hook Token' });
   await expect(row).toContainText('Not supported');
-  await expect(row).toContainText('Under 250,000 USD of liquidity');
+  await expect(row).toContainText('Runs a transfer hook');
   await screenHolds(page);
   await row.click();
 
-  // USDC to THIN: the line, and no "USDC instead" (the other side is USDC already)
+  // USDC to HOOK: the line, and no "USDC instead" (the other side is USDC already)
   const notice = page.locator('.notice-row');
-  await expect(notice).toHaveText(/THIN isn’t supported on Fade Swap\.\s*Why\?/);
+  await expect(notice).toHaveText(/HOOK isn’t supported on Fade Swap\.\s*Why\?/);
   await expect(page.getByRole('button', { name: /USDC instead/ })).toHaveCount(0);
   await notice.click();
   const why = page.getByRole('dialog', { name: 'Why can’t I swap this?' });
-  await expect(why).toContainText('Every swap on Fade Swap carries a Fade reward entry');
-  await expect(why).toContainText('THIN has about 12,000 USD of liquidity, under the 250,000 USD minimum.');
+  await expect(why).toContainText('Fade Swap lets you swap any token it can move.');
+  await expect(why).toContainText('HOOK runs its issuer’s own program on every transfer (a transfer hook).');
   await expect(why).toContainText('Nothing left your wallet.');
   await screenHolds(page);
   await why.getByRole('button', { name: 'Close' }).click();
   await expect(why).toBeHidden();
 
-  // SOL to THIN: USDC on the refused side in one tap
+  // SOL to HOOK: USDC on the refused side in one tap
   await payButton(page).click();
   await page.getByRole('dialog', { name: 'You pay' }).locator('.token-list .row').filter({ hasText: 'Wrapped SOL' }).click();
-  await expect(notice).toContainText('THIN isn’t supported on Fade Swap.');
+  await expect(notice).toContainText('HOOK isn’t supported on Fade Swap.');
   await page.getByRole('button', { name: 'Receive USDC instead' }).click();
   await expect(receiveButton(page)).toHaveAccessibleName('Receive USDC, change token');
   await expect(notice).toHaveCount(0);
@@ -357,7 +361,7 @@ test('a token Fade Swap cannot carry: marked in the token sheet, one line with i
 
   // connected, the main button opens the token sheet of the refused side
   await receiveButton(page).click();
-  await page.getByRole('dialog', { name: 'You receive' }).locator('.token-list .row').filter({ hasText: 'Thin Token' }).click();
+  await page.getByRole('dialog', { name: 'You receive' }).locator('.token-list .row').filter({ hasText: 'Hook Token' }).click();
   await connect(page);
   await page.locator('.main-button', { hasText: 'Choose another token' }).click();
   await expect(page.getByRole('dialog', { name: 'You receive' })).toBeVisible();
@@ -500,8 +504,10 @@ test('the history groups swaps by day, totals them, and filters the rewarded one
   await expect(summary).toContainText('3swaps');
   await expect(summary).toContainText('360 USDswapped');
   await expect(summary).toContainText('100 USDCrewarded');
-  // ten points per USDC of potential reward: half of 360 USD
-  await expect(summary).toContainText('1.8kpoints');
+  // the entries' protocol share as points (records from before 14 December 2026 carry none of
+  // their own): 2 % of 3.60 USDC of fees, 1 point per 0.01 USDC
+  await expect(summary).toContainText('7.20points');
+  await expect(page.locator('.history-points')).toHaveText(['+2.00 points', '+4.00 points', '+1.20 points']);
   await expect(page.locator('.history-day-title')).toHaveText(['Today', 'Yesterday', 'Nov 26, 2026']);
   const rows = page.locator('.history-row');
   await expect(rows).toHaveCount(3);

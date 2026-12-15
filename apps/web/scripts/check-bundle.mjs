@@ -39,6 +39,8 @@ const DEVNET_ONLY = [
   '4Bhynkq8NVXwijur3SBuyZoDzAaMpqsD1XPdTY3kCxWQ',
   'GAqHCA1hqFYUzD18CsK5Rz1q7XWHZAnwLkUdDmLavGvA',
   'api.devnet.solana.com',
+  // Fade's devnet index, where the points come from (src/engine/points.ts): no points on mainnet
+  'index.fade.finance',
   'Wallet check',
 ];
 

@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react';
 import { money } from '../format';
 import { SHOW_POINTS } from '../features';
+import { pointsText } from '../engine/points';
 import { Sheet } from './Sheet';
 import { renderShareCard, type ShareCardData } from './shareCard';
 
-export const shareOnX = ({ rewardUsdc, points }: { rewardUsdc: number; points: number }) => {
-  const line =
-    !SHOW_POINTS || rewardUsdc > 0 ? `My swap was rewarded: ${money(rewardUsdc)} USDC on Fade Swap.` : `My swap earned ${points.toLocaleString('en-US')} points on Fade Swap.`;
+/** The post's line: a swap that came back says its USDC; otherwise its points, the figure from Fade's index. */
+export const shareLine = ({ rewardUsdc, points }: { rewardUsdc: number; points: string | null }): string =>
+  !SHOW_POINTS || rewardUsdc > 0 || points === null ? `My swap was rewarded: ${money(rewardUsdc)} USDC on Fade Swap.` : `My swap earned ${pointsText(points)} points on Fade Swap.`;
+
+export const shareOnX = (data: { rewardUsdc: number; points: string | null }) => {
+  const line = shareLine(data);
   const text = `${line}\n${window.location.origin}/`;
   window.open(`https://x.com/intent/post?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
 };

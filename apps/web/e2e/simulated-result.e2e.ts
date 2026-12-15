@@ -67,8 +67,10 @@ test('a reward: the result screen, the share card, the post on X, the balance an
   await expect(page.getByRole('heading', { level: 1, name: 'Swap rewarded' })).toBeVisible();
   await expect(page.locator('.result-amount')).toHaveText('+0.5000 SOL');
   await expect(page.locator('.result-reward')).toHaveText('+50.00 USDC');
-  // ten points per USDC of potential reward, counted up to
-  await expect(page.locator('.result-points')).toHaveText('+500 points');
+  // the entry's protocol share as points, as Fade's index counts them (1 per 0.01 USDC): 2 % of the
+  // 1.00 USDC fee is 2.00, counted up to; a simulated result is counted at once, so not pending
+  await expect(page.locator('.result-points')).toHaveText('+2.00 points');
+  await expect(receiptRow(page, 'Points').getByRole('link', { name: 'Your points on Fade' })).toHaveAttribute('href', /^https:\/\/devnet\.app\.fade\.finance\/points\/\w+$/);
   await expect(receiptRow(page, 'Swap')).toContainText('100.00 USDC → 0.5000 SOL');
   await expect(receiptRow(page, 'Reward fee')).toContainText('1.00 USDC');
   await expect(receiptRow(page, 'Reward chance')).toContainText(`50% back, 1 in ${odds}`);
@@ -141,9 +143,9 @@ test.describe('on the paused clock', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Swap successful' })).toBeVisible();
     await expect(receiptRow(page, 'Reward chance')).toContainText(`50% back, 1 in ${odds}`);
     await expect(page.locator('.result-reward')).toHaveCount(0);
-    // ten points per USDC of potential reward, counted up to on the clock (src/ui/ResultScreen.tsx)
-    await runUntil(page, async () => (await page.locator('.result-points').textContent()) === '+500 points');
-    await expect(page.locator('.result-points')).toHaveText('+500 points');
+    // the entry's protocol share as points (1 per 0.01 USDC), counted up to on the clock (src/ui/ResultScreen.tsx)
+    await runUntil(page, async () => (await page.locator('.result-points').textContent()) === '+2.00 points');
+    await expect(page.locator('.result-points')).toHaveText('+2.00 points');
     expect(await copyFindings(page)).toEqual([]);
 
     await page.getByRole('button', { name: 'Done' }).click();

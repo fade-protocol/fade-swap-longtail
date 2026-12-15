@@ -144,8 +144,8 @@ export const HowItWorksSheet = ({ usd, plan, proofUrl, onClose }: HowItWorksShee
       </table>
       <p className="sheet-note">
         Each share is available up to a swap size that follows the size of Fade&apos;s vault. Above it, the swap takes the largest share
-        that fits. Each token you swap, other than USDC, must be verified on Jupiter, not flagged, hold at least 250,000 USD of
-        liquidity and be a standard Solana token.
+        that fits. You can swap any token Fade Swap can move; when a token carries a risk (not verified on Jupiter, flagged,
+        little liquidity, a high transfer fee), the app says so when you pick it.
         {proofUrl && (
           <>
             {' '}
